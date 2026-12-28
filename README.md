@@ -2,7 +2,29 @@
 
 Polski · [English](README-en.md)
 
-Polski asystent głosowy do telefonu i samochodu bez usług Google. Potrafi rozpocząć nawigację, zadzwonić do kontaktów i oddzwonić na nieodebrane połączenia, otwierać aplikacje, ustawiać minutniki i budziki, dodawać wydarzenia i przypomnienia do kalendarza i odczytywać plan dnia, odtwarzać zamówioną muzykę, sterować tym, co gra, i pytać, co to jest, odpowiadać na szybkie pytania, przeliczać jednostki oraz sterować głośnością, latarką i trybem Nie przeszkadzać. Wysyła SMS-y, przygotowuje wiadomości na WhatsApp, odpowiada na powiadomienia i czyta powiadomienia na głos.
+**OFFKA** to polski asystent głosowy do telefonu i samochodu bez usług Google. Działa offline, wyłącznie po polsku, i nie ma uprawnienia do sieci. Kod jest na licencji MIT.
+
+## Możliwości
+
+- **Nawigacja i samochód:** „Prowadź do domu”, trasa w Veli, obsługa przyciskiem głosowym i ekranem AARE.
+- **Muzyka:** granie na życzenie, pauza, następny utwór, „co gra?” i głośność.
+- **Połączenia:** dzwonienie do kontaktów z polską odmianą nazw i oddzwanianie na nieodebrane połączenia.
+- **Wiadomości:** SMS-y z pełnym odczytem i „tak”, szkice WhatsApp, odpowiedzi na powiadomienia i czytanie powiadomień na głos z wyborem aplikacji.
+- **Codzienne:** minutniki i budziki, kalendarz, przypomnienia, plan dnia.
+- **Szybko i bez patrzenia:** godzina, data, bateria, obliczenia i jednostki, latarka, Nie przeszkadzać.
+- **Aplikacje:** otwieranie głosem, własne nazwy aplikacji i kontaktów.
+- **Prywatność:** brak chmury i sieci, lokalny dziennik bez treści, blokady osobistych poleceń i wybór czytanych aplikacji.
+
+## Spis treści
+
+- **Podstawy:** [Stan projektu](#stan-projektu), [Język i czego potrzebuje](#język-i-czego-potrzebuje), [Polska mowa offline](#polska-mowa-offline), [Jak to działa](#jak-to-działa)
+- **Telefon:** [Wygląd](#wygląd), [Opcje](#opcje), [Czy wszystko gotowe](#czy-wszystko-gotowe) ([Dziennik](#dziennik)), [Uruchamianie gestem asystenta](#uruchamianie-gestem-asystenta), [Uruchamianie z zestawu słuchawkowego](#uruchamianie-z-zestawu-słuchawkowego)
+- **Samochód:** [W samochodzie](#w-samochodzie)
+- **Funkcje:** [Nawigacja](#nawigacja), [Odtwarzanie](#odtwarzanie), [Muzyka na życzenie](#muzyka-na-życzenie), [Szybkie odpowiedzi i sterowanie telefonem](#szybkie-odpowiedzi-i-sterowanie-telefonem), [Połączenia](#połączenia), [Wiadomości](#wiadomości), [Aplikacje](#aplikacje), [Minutniki i budziki](#minutniki-i-budziki), [Kalendarz](#kalendarz)
+- **Mowa:** [Mowa](#mowa)
+- **Dla programistów:** [Kod](#kod), [Budowanie](#budowanie), [Klucz wydania](#klucz-wydania), [Podpisane wydanie](#podpisane-wydanie), [Automatyczne budowanie i wydania](#automatyczne-budowanie-i-wydania), [Licencja](#licencja)
+
+## Jak to działa
 
 Otwarcie OFFKA przez jej ikonę niczego nie uruchamia, a muzyka gra dalej. Jej przycisk "Mów" wstrzymuje muzykę, otwiera mikrofon, odtwarza [dwa krótkie wznoszące się dźwięki](#dźwięk-startowy) i słucha. To samo robi [gest asystenta](#uruchamianie-gestem-asystenta), bez wcześniejszego otwierania OFFKA. Jeśli mikrofon nie jest dozwolony, Android pyta o niego przy przycisku albo przy geście na odblokowanym telefonie, a nie przy otwieraniu OFFKA. Po odpowiedzi OFFKA słucha, chyba że w międzyczasie ją opuścisz. Dopóki Android może jeszcze zapytać, "Mów" pozostaje obok przycisku do ustawień. Jeśli nie rozumie, prosi na głos o powtórzenie raz, potem to oznajmia i kończy. Jeśli fraza wspomina o muzyce, może najpierw zapytać, czy ją [odtworzyć](#muzyka-bez-wyraźnego-polecenia), i słucha jeszcze raz, jeśli nie. Ekran pokazuje rozpoznane słowa. Przycisk "Przerwij", gest asystenta, opuszczenie aplikacji lub połączenie przerywa to od razu, a muzyka wraca, chyba że została [wstrzymana poleceniem](#odtwarzanie) lub [poproszono o inną muzykę](#muzyka-na-życzenie). Wyjątek: gdy otwarto Velę lub [inną aplikację](#aplikacje), opuszczenie OFFKA pozwala dokończyć odpowiedź. Powrót do OFFKA na telefonie kończy ją i niczego nie uruchamia. Inna jest Sesja samochodowa: trwa dalej, gdy OFFKA zostanie otwarty na telefonie, który ją wtedy pokazuje.
 

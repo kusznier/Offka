@@ -2,7 +2,29 @@
 
 [Polski](README.md) · English
 
-A Polish voice assistant for a degoogled phone and car. It can start navigation, call contacts and call back missed calls, open apps, set timers and alarms, add events and reminders to the calendar and read out the plan of a day, play requested music, control what is playing and ask what it is, answer quick questions, convert units and control the volume, flashlight and Do Not Disturb. It sends SMS messages, prepares WhatsApp messages, replies to notifications and reads notifications aloud.
+**OFFKA** is a Polish voice assistant for a phone and car without Google services. It works offline, in Polish only, with no network permission. The code is MIT licensed.
+
+## Capabilities
+
+- **Navigation and car:** "Prowadź do domu" route in Vela, voice button and AARE car screen.
+- **Music:** play on request, pause, next track, "what is playing?" and volume.
+- **Calls:** call contacts with Polish inflection and call back missed calls.
+- **Messages:** SMS with full read-back and "tak", WhatsApp drafts, notification replies, and notifications read aloud from chosen apps.
+- **Everyday:** timers and alarms, calendar, reminders, plan of the day.
+- **Quick and hands-free:** time, date, battery, calculations and units, flashlight, Do Not Disturb.
+- **Apps:** open by voice, your own names for apps and contacts.
+- **Privacy:** no cloud or network, local log without content, personal command locks and chosen notification apps.
+
+## Table of contents
+
+- **Basics:** [Project status](#project-status), [Language and what it needs](#language-and-what-it-needs), [Polish speech offline](#polish-speech-offline), [How it works](#how-it-works)
+- **Phone:** [The look](#the-look), [Options](#options), [Is everything ready](#is-everything-ready) ([The log](#the-log)), [Start with the assistant gesture](#start-with-the-assistant-gesture), [Start from a headset](#start-from-a-headset)
+- **Car:** [In the car](#in-the-car)
+- **Features:** [Navigation](#navigation), [Playback](#playback), [Requested music](#requested-music), [Quick answers and phone controls](#quick-answers-and-phone-controls), [Calls](#calls), [Messages](#messages), [Apps](#apps), [Timers and alarms](#timers-and-alarms), [Calendar](#calendar)
+- **Speech:** [Speech](#speech)
+- **For developers:** [Code](#code), [Build](#build), [Release key](#release-key), [Signed release](#signed-release), [Automatic builds and releases](#automatic-builds-and-releases), [License](#license)
+
+## How it works
 
 Opening OFFKA by its icon starts nothing, and music goes on. Its button "Mów" pauses music, opens the microphone, plays [two short rising notes](#the-start-sound) and listens. So does the [assistant gesture](#start-with-the-assistant-gesture), without opening OFFKA first. If the microphone is not allowed, Android asks for it at the button, or at the gesture on an unlocked phone, and not when OFFKA is opened. After the answer OFFKA listens, unless you left it meanwhile. As long as Android can still ask, "Mów" stays beside the button to the settings. If it does not understand, it asks aloud to repeat once, then says so and ends. If the phrase mentions music, it may first ask whether to [play it](#music-without-a-clear-command), and listens once more if you do not. The screen shows the words it recognized. The button "Przerwij", the assistant gesture, leaving the app, or a call stops it at once, and music resumes, unless it was [paused by command](#playback) or [other music was asked for](#requested-music). The exception: once Vela or [another app](#apps) has been opened, leaving OFFKA lets the answer finish. Coming back to OFFKA on the phone ends it, and starts nothing. A Session of the car is different: it goes on when OFFKA is opened on the phone, which then shows it.
 
