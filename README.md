@@ -1,4 +1,4 @@
-# OFFKA
+# <img src="docs/icon.png" alt="Ikona OFFKA" width="64" height="64" align="middle"> OFFKA
 
 Polski · [English](README-en.md)
 
