@@ -1,0 +1,50 @@
+.bmad-loop/runs/
+.bmad-loop/cache/
+.bmad-loop/policy.toml
+_bmad/render/
+.DS_Store
+
+# Gradle and Android build output
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+
+# Signing keys never enter the repository
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+
+# Python
+__pycache__/
+
+# Local assistant tooling, planning notes and agent state (not part of the public repo)
+.claude/
+.agents/
+.codex/
+.opencode/
+.bmad-loop/
+_bmad/
+_bmad-output/
+AGENTS.md
+CLAUDE.md
+
+# Local build outputs, logs and secrets
+*.log
+*.apk
+*.aab
+*.hprof
+captures/
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key

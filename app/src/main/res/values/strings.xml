@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's name, and what only screen readers say. All displayed text comes from :core. -->
+<resources>
+    <string name="app_name" translatable="false">OFFKA</string>
+    <string name="menu" translatable="false">Menu</string>
+    <string name="menu_open" translatable="false">Otwarte</string>
+    <string name="menu_closed" translatable="false">Zamknięte</string>
+    <string name="menu_problem" translatable="false">Menu, jest problem</string>
+    <string name="entry_problem" translatable="false">Jest problem</string>
+</resources>

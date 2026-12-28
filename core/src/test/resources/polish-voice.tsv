@@ -1,0 +1,38 @@
+speak	SMS-a, GPS, USB, Wi-Fi, OK.	esemesa, gie pe es, u es be, łaj faj, okej.
+speak	np. jutro, m.in. rano, godz. 7	na przykład jutro, między innymi rano, godzina 7
+speak	XGPS USB2 Wi-Fi7 OKO godz. Potem.	XGPS USB2 Wi-Fi7 OKO godzina. Potem.
+speak	5 min, 21°C, 12,50 zł, 50 km/h, 15%	pięć minut, dwadzieścia jeden stopni Celsjusza, dwanaście złotych i pięćdziesiąt groszy, pięćdziesiąt kilometrów na godzinę, piętnaście procent
+speak	1 min, 22 min, 14 min, 2,01 zł	jedna minuta, dwadzieścia dwie minuty, czternaście minut, dwa złote i jeden grosz
+speak	1.25 zł, 12,5 min, 1000 km/h, 5 minuty	1.25 zł, 12,5 min, 1000 km/h, 5 minuty
+speak	SMS o 17:30, 2 maja	esemes o siedemnastej trzydzieści, drugiego maja
+sms	Wyśli wiadomość do Karo	Karo
+sms	SMS do Karo	Karo
+sms	napisz mi wiadomość do Karo	Karo
+call	Zadzwon do Kasi	do Kasi
+call	połącz mnie z Kasią	z Kasią
+same	Przypomni mi jutro o 8 kupić USB	Przypomnij mi jutro o 8 kupić USB
+same	Ustaw minut nik na 5 minut	Ustaw minutnik na 5 minut
+same	Nawigój do Łodzi	Nawiguj do Łodzi
+reject	Nie nawigój do Łodzi	-
+reject	Nie zadzwon do Kasi	-
+reject	To przypomni mi podróż	-
+reject	Ustaw minut nik budzik	-
+reject	Wyśli do Karo	-
+whatsapp	Napisz mi wiadomość do Karo na WhatsApp	Karo na WhatsApp
+speak	0%, 75 km/h, 100 zł, 102 min, 112 min, 200 zł, 999 zł	zero procent, siedemdziesiąt pięć kilometrów na godzinę, sto złotych, sto dwie minuty, sto dwanaście minut, dwieście złotych, dziewięćset dziewięćdziesiąt dziewięć złotych
+speak	0,50 zł	pięćdziesiąt groszy
+speak	do 5 min, za 5 min	do 5 min, za pięć minut
+same	Przypomni mi proszę jutro o 8 kupić USB	Przypomnij mi jutro o 8 kupić USB
+reject	Przypomni mi się jutro	-
+sms	„SMS do Karo»	Karo»
+sms	SMS do Karo”	Karo”
+speak	WhatsApp czy SMS?	Łatsap czy esemes?
+speak	Przekazane do WhatsApp.	Przekazane do Łatsapa.
+speak	Odpowiedź do: Karola, WhatsApp. Treść: Już jadę. Wysłać?	Odpowiedź do: Karola, Łatsap. Treść: Już jadę. Wysłać?
+speak	Otwieram WhatsApp. Sprawdź i naciśnij Wyślij.	Otwieram Łatsap. Sprawdź i naciśnij Wyślij.
+speak	Na WhatsApp potrzebny jest odblokowany telefon.	Na Łatsapie potrzebny jest odblokowany telefon.
+speak	Nie ma aplikacji WhatsApp.	Nie ma aplikacji Łatsap.
+speak	Nie przygotowuję wiadomości.	Nie przygotowuję wiadomości.
+speak	Ten numer nie działa w WhatsApp.	Ten numer nie działa w Łatsapie.
+speak	Nie udało się otworzyć WhatsApp.	Nie udało się otworzyć Łatsap.
+speak	Nie mogę otworzyć WhatsApp, bo OFFKA nie ma zgody na wyświetlanie nad innymi aplikacjami.	Nie mogę otworzyć Łatsap, bo OFFKA nie ma zgody na wyświetlanie nad innymi aplikacjami.

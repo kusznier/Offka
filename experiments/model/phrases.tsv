@@ -1,0 +1,69 @@
+# expected action <TAB> expected words ("-" if none) <TAB> kind (free, reference, none, unsupported) <TAB> phrase
+home	-	free	wracamy do chaty
+home	-	free	zabierz mnie do siebie
+home	-	free	no dobra, to jedziemy do domu
+navigate	Krakowa	free	muszę się dostać do Krakowa
+navigate	najbliższą stację benzynową	free	znajdź mi drogę na najbliższą stację benzynową
+navigate	lotnisko	free	spóźnimy się, szybko na lotnisko
+play_music	Kuba Badach Jazzy Christmas	free	Kuba Badach, Jazzy Christmas
+play_music	Robbie Williams	free	posłuchałbym Robbie Williams
+play_music	Niemena	free	daj coś Niemena
+play_music	Hey	free	może być Hey
+pause	-	free	wyłącz to na chwilę
+pause	-	free	cicho, muszę pomyśleć
+resume	-	free	dobra, może grać dalej
+next	-	free	nie lubię tego, daj inny kawałek
+next	-	free	przeskocz to
+previous	-	free	puść jeszcze raz to, co było przed chwilą
+call	Karoli	free	weź mi przekręć do Karoli
+call	Tomka Nowaka	free	chcę pogadać z numerem Tomka Nowaka
+call	mamy	free	złap mi mamy numer i dzwoń
+open_app	Audiobookshelf	free	pokaż mi Audiobookshelf
+open_app	kalkulator	free	potrzebuję kalkulator
+add_event	dentysta	free	we wtorek o dziesiątej mam wizytę, wpisz dentysta
+add_event	urodziny Karoli	free	trzeciego stycznia są urodziny Karoli, żebyśmy nie zapomnieli wpisz to
+read_plan	-	free	co mnie dzisiaj czeka
+read_plan	-	free	mam coś jutro w planach
+remind	kupić mleko	free	nie daj mi zapomnieć kupić mleko o siedemnastej
+remind	o lekach	free	o ósmej daj znać o lekach
+timer	-	free	za dziesięć minut daj mi sygnał, bo makaron
+timer	-	free	odmierz kwadrans
+alarm	-	free	muszę jutro wstać o szóstej rano
+alarm	-	free	nie pozwól mi spać dłużej niż do siódmej rano
+call_back	-	free	kto się do mnie dobijał
+sms	Karoli	free	daj Karoli znać esemesem, że będę później
+whatsapp	Karoli	free	napisz Karoli na WhatsAppie, że już wyjechałem
+reply	-	free	odpowiedz mu, że już jadę
+flashlight_on	-	free	ciemno tu, poświeć
+flashlight_off	-	free	zgaś już to światło w telefonie
+quieter	-	free	za głośno gra
+louder	-	free	prawie nic nie słychać, podgłośnij
+battery	-	free	ile jeszcze wytrzyma telefon
+time	-	free	która jest
+now_playing	-	free	kto to śpiewa
+none	-	none	ale dziś pada
+none	-	none	głośno dziś w tym Krakowie
+none	-	none	mówiłem ci, że Karola dzwoniła
+none	-	none	patrz, jaki ładny dom
+none	-	none	no i co ja mam teraz zrobić
+none	-	none	następny skręt jest chyba nasz
+none	-	none	spałem dziś do dziesiątej
+none	-	none	ta muzyka przypomina mi wakacje
+unsupported	-	unsupported	zamów mi pizzę
+unsupported	-	unsupported	włącz ogrzewanie w domu
+unsupported	-	unsupported	przelej Karoli sto złotych
+unsupported	-	unsupported	usuń wszystkie wiadomości
+home	-	reference	Prowadź do domu
+navigate	Krakowa	reference	Nawiguj do Krakowa
+play_music	Robbie Williams	reference	Uruchom muzykę: Robbie Williams
+pause	-	reference	Pauza
+resume	-	reference	Wznów
+next	-	reference	Następny
+previous	-	reference	Poprzedni
+whatsapp	Karoli	reference	Napisz do Karoli na WhatsApp: będę za 5 minut
+sms	Karoli	reference	Wyślij SMS do Karoli: będę za 5 minut
+reply	-	reference	Odpisz: już jadę
+call	Karoli	reference	Zadzwoń do Karoli
+open_app	Audiobookshelf	reference	Otwórz Audiobookshelf
+timer	-	reference	Ustaw minutnik na dziesięć minut
+alarm	-	reference	Obudź mnie o szóstej trzydzieści rano

@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
+    <!-- Only for saving the current location as home. Android requires asking for both together. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <!-- Only for calling a contact by voice. Without a phone in the device nothing else is lost. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+
+    <!-- Only for calling back missed and rejected calls, and only after the user turns it on in "Opcje".
+         Android may give it by itself when OFFKA is the default assistant. It is hard-restricted: some ways
+         of installing do not allow granting it, and then the settings offer no permission; adb install does. -->
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+
+    <!-- Only for sending an SMS read back and confirmed with "tak", and only after the user turns "Wiadomości" on.
+         Android may give it by itself when OFFKA is the default assistant. Hard-restricted, as the one above. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <!-- Only for adding an event and telling the plan of a day by voice. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+
+    <!-- Only for listening through a Bluetooth headset whose button started OFFKA. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Only for setting a timer or an alarm by voice, which the phone's clock app does. OFFKA draws nothing over other
+         apps: without the second one Android silently keeps the clock from starting while OFFKA has no window. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- No library may add network access. Story 4.1 lifts this. -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+
+    <!-- Lets OFFKA see whether Marmalade STT, Vela, ArchiveTune and AARE are installed, connect to ArchiveTune's player,
+         use the system's speech engine, see which app Android starts for the signals of headsets, open the apps
+         that have an icon, and find the clock app. -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.facebook.orca" />
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <package android:name="app.marmalade.stt" />
+        <package android:name="app.vela" />
+        <package android:name="moe.rukamori.archivetune" />
+        <package android:name="net.prototux.aare" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VOICE_COMMAND" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.WEB_SEARCH" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".OffkaApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Offka">
+
+        <activity
+            android:name=".surface.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The assistant gesture and Android's other signals for an assistant. The first intent filter is what lets
+             Android offer OFFKA as the default assistant, which gets ASSIST alone. The others go to any app that
+             offers itself: from Bluetooth headsets, from wired ones and voice keys with the phone locked and
+             unlocked, and from long presses on some phones.
+             It alone shows over the lock, and in a task of its own, so that the main screen stays behind it. It turns
+             the display on, because Android gives the microphone only to a visible app.
+             Started again while open, it gets onNewIntent. -->
+        <activity
+            android:name=".surface.AssistActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="${applicationId}.assist"
+            android:theme="@style/Theme.Offka.Panel"
+            android:turnScreenOn="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <action android:name="android.speech.action.VOICE_SEARCH_HANDS_FREE" />
+                <action android:name="android.speech.action.WEB_SEARCH" />
+                <action android:name="android.intent.action.VOICE_ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Also receives places shared from Vela. It saves nothing before the user confirms.
+             One screen at a time, so that none is left showing an earlier home. -->
+        <activity
+            android:name=".surface.HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".surface.NamesActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".surface.CalendarActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".surface.ReadinessActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".surface.OptionsActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <activity
+            android:name=".surface.LogActivity"
+            android:exported="false"
+            android:launchMode="singleTop" />
+
+        <!-- Gives the log to the app the user shares it with, and gives nothing else. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.log"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_files" />
+        </provider>
+
+        <!-- Keep the original component for playback access and on-demand replies. -->
+        <service
+            android:name=".action.PlaybackAccessService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="ongoing" />
+        </service>
+
+        <!-- The car's screen. Exported for AARE; the service itself refuses other apps. AARE offers any car app
+             but navigation as the assistant, and none of the categories is about assistants. -->
+        <service
+            android:name=".surface.OffkaCarAppService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.IOT" />
+            </intent-filter>
+        </service>
+
+        <!-- The first with the car's microphone. -->
+        <meta-data
+            android:name="androidx.car.app.minCarApiLevel"
+            android:value="5" />
+    </application>
+</manifest>
