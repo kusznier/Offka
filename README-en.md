@@ -699,8 +699,8 @@ Raise `versionCode` in `app/build.gradle.kts` for each release you install.
 
 The repository has two GitHub Actions workflows in `.github/workflows/`:
 
-- **Build and test** (`android.yml`) — on every push to `main`, pull request and manual run: builds the project, runs tests and lint, and uploads `offka-debug-apk` as a downloadable artifact.
-- **Release signed APK** (`release.yml`) — on a `v*` tag or manual run: builds the signed APK, verifies its signature and, for tags, creates a GitHub Release with `app-release.apk`.
+- **Build and test** (`android.yml`) — on every push to `main`, pull request and manual run: builds the project and runs tests and lint. It publishes no debug build.
+- **Release signed APK** (`release.yml`) — on a `v*` tag or manual run: builds the signed APK, verifies its signature and, for tags, creates a GitHub Release with `app-release.apk` (the APK artifact is also available in Actions).
 
 To publish a version:
 
@@ -710,7 +710,7 @@ To publish a version:
    - `OFFKA_KEYSTORE_PASSWORD`, `OFFKA_KEY_ALIAS`, `OFFKA_KEY_PASSWORD`.
 3. Create and push a tag: `git tag v0.2.0 && git push origin v0.2.0`.
 
-Without signing secrets the release workflow stops with a clear error; ordinary builds and tests work without them. The debug APK artifact can be downloaded from the Actions tab of each run.
+Without signing secrets the release workflow stops with a clear error; ordinary builds and tests work without them.
 
 ## License
 

@@ -699,8 +699,8 @@ Podnoś `versionCode` w `app/build.gradle.kts` przy każdym wydaniu, które inst
 
 W repozytorium są dwa workflow GitHub Actions w `.github/workflows/`:
 
-- **Build and test** (`android.yml`) — przy każdym pushu na `main`, pull requeście i uruchomieniu ręcznym buduje projekt, wykonuje testy i lint oraz udostępnia `offka-debug-apk` jako artefakt do pobrania.
-- **Release signed APK** (`release.yml`) — przy tagu `v*` lub uruchomieniu ręcznym buduje podpisany APK, sprawdza podpis i przy tagu tworzy GitHub Release z plikiem `app-release.apk`.
+- **Build and test** (`android.yml`) — przy każdym pushu na `main`, pull requeście i uruchomieniu ręcznym buduje projekt oraz wykonuje testy i lint. Nie publikuje żadnej wersji debug.
+- **Release signed APK** (`release.yml`) — przy tagu `v*` lub uruchomieniu ręcznym buduje podpisany APK, sprawdza podpis i przy tagu tworzy GitHub Release z plikiem `app-release.apk` (artefakt APK jest też dostępny w Actions).
 
 Aby wydać wersję:
 
@@ -710,7 +710,7 @@ Aby wydać wersję:
    - `OFFKA_KEYSTORE_PASSWORD`, `OFFKA_KEY_ALIAS`, `OFFKA_KEY_PASSWORD`.
 3. Utwórz i wypchnij tag: `git tag v0.2.0 && git push origin v0.2.0`.
 
-Bez sekretów podpisu workflow wydania zakończy się czytelnym błędem; zwykłe budowanie i testy działają bez nich. Artefakt debug APK można pobrać z zakładki Actions każdego przebiegu.
+Bez sekretów podpisu workflow wydania zakończy się czytelnym błędem; zwykłe budowanie i testy działają bez nich.
 
 ## Licencja
 
