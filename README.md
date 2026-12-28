@@ -695,6 +695,23 @@ Bez tych wartości budowanie nadal się udaje i tworzy `app-release-unsigned.apk
 
 Podnoś `versionCode` w `app/build.gradle.kts` przy każdym wydaniu, które instalujesz.
 
+## Automatyczne budowanie i wydania
+
+W repozytorium są dwa workflow GitHub Actions w `.github/workflows/`:
+
+- **Build and test** (`android.yml`) — przy każdym pushu na `main`, pull requeście i uruchomieniu ręcznym buduje projekt, wykonuje testy i lint oraz udostępnia `offka-debug-apk` jako artefakt do pobrania.
+- **Release signed APK** (`release.yml`) — przy tagu `v*` lub uruchomieniu ręcznym buduje podpisany APK, sprawdza podpis i przy tagu tworzy GitHub Release z plikiem `app-release.apk`.
+
+Aby wydać wersję:
+
+1. Podnieś `versionCode` (i `versionName`) w `app/build.gradle.kts`.
+2. W GitHub → Settings → Secrets and variables → Actions dodaj sekrety:
+   - `OFFKA_KEYSTORE_BASE64` — keystore `.p12` zakodowany w Base64: `base64 < ~/.offka/release.p12 | tr -d '\n' | pbcopy`,
+   - `OFFKA_KEYSTORE_PASSWORD`, `OFFKA_KEY_ALIAS`, `OFFKA_KEY_PASSWORD`.
+3. Utwórz i wypchnij tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+Bez sekretów podpisu workflow wydania zakończy się czytelnym błędem; zwykłe budowanie i testy działają bez nich. Artefakt debug APK można pobrać z zakładki Actions każdego przebiegu.
+
 ## Licencja
 
 MIT, zobacz [LICENSE](LICENSE). Copyright (c) 2026 kusz.

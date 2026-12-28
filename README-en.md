@@ -695,6 +695,23 @@ Without these values the build still succeeds and produces `app-release-unsigned
 
 Raise `versionCode` in `app/build.gradle.kts` for each release you install.
 
+## Automatic builds and releases
+
+The repository has two GitHub Actions workflows in `.github/workflows/`:
+
+- **Build and test** (`android.yml`) — on every push to `main`, pull request and manual run: builds the project, runs tests and lint, and uploads `offka-debug-apk` as a downloadable artifact.
+- **Release signed APK** (`release.yml`) — on a `v*` tag or manual run: builds the signed APK, verifies its signature and, for tags, creates a GitHub Release with `app-release.apk`.
+
+To publish a version:
+
+1. Raise `versionCode` (and `versionName`) in `app/build.gradle.kts`.
+2. In GitHub → Settings → Secrets and variables → Actions add secrets:
+   - `OFFKA_KEYSTORE_BASE64` — the `.p12` keystore encoded in Base64: `base64 < ~/.offka/release.p12 | tr -d '\n' | pbcopy`,
+   - `OFFKA_KEYSTORE_PASSWORD`, `OFFKA_KEY_ALIAS`, `OFFKA_KEY_PASSWORD`.
+3. Create and push a tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+Without signing secrets the release workflow stops with a clear error; ordinary builds and tests work without them. The debug APK artifact can be downloaded from the Actions tab of each run.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Copyright (c) 2026 kusz.
