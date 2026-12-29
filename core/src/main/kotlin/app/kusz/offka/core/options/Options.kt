@@ -9,6 +9,13 @@ enum class LockBehavior(val label: String) {
     NONE("Nic nie działa"),
 }
 
+/** When the phone listens for “Hej, Offka”. */
+enum class WakeMode(val label: String) {
+    OFF("Wyłączona"),
+    CHARGING("Tylko przy ładowaniu"),
+    ALWAYS("Zawsze"),
+}
+
 /** All choices from the "Opcje" screen, with their first values. Printing them reveals nothing. */
 data class Options(
     val lockBehavior: LockBehavior = LockBehavior.ALL,
@@ -23,6 +30,8 @@ data class Options(
     val closePanelAfterGlance: Boolean = true,
     val soundAfterAnswer: Boolean = true,
     val notificationApps: Set<String> = emptySet(),
+    /** Used only by debug builds with the Balanced detector. */
+    val wakeMode: WakeMode = WakeMode.OFF,
 ) {
     override fun toString() = "Options"
 }

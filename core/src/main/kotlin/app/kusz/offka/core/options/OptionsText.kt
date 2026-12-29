@@ -4,6 +4,7 @@ import app.kusz.offka.core.interpret.normalize
 
 /** The Polish texts of the "Opcje" screen and its refusals. */
 object OptionsText {
+    const val WAKE = "Aktywacja głosem"
     const val TITLE = "Opcje"
     const val LOCK_SECTION = "Na zablokowanym telefonie"
     const val CAR_BYPASS = "W samochodzie działa mimo blokady"

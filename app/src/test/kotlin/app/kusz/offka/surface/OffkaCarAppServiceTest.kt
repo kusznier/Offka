@@ -330,6 +330,11 @@ class OffkaCarAppServiceTest {
                 Manifest.permission.SET_ALARM,
                 Manifest.permission.SYSTEM_ALERT_WINDOW,
                 "${application.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            ) + if (app.kusz.offka.createMonitoring() == null) emptySet() else setOf(
+                Manifest.permission.POST_NOTIFICATIONS,
+                Manifest.permission.FOREGROUND_SERVICE,
+                Manifest.permission.FOREGROUND_SERVICE_MICROPHONE,
+                Manifest.permission.WAKE_LOCK,
             ),
             info.requestedPermissions?.toSet(),
         )

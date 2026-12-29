@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.kusz.offka.core.options.LockBehavior
 import app.kusz.offka.core.options.Options
 import app.kusz.offka.core.options.OptionsResult
+import app.kusz.offka.core.options.WakeMode
 import app.kusz.offka.core.port.SaveResult
 import java.io.File
 import java.io.IOException
@@ -15,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -77,6 +79,36 @@ class DataStoreOptionsTest {
         assertEquals(OptionsResult.Read(Options(callback = true)), store.read())
         assertEquals(SaveResult.SAVED, store.save(Options(callback = false)))
         assertEquals(OptionsResult.Read(Options()), store.read())
+    }
+
+    @Test
+    fun `each wake mode outlasts a restart`() = runBlocking {
+        for (mode in listOf(WakeMode.CHARGING, WakeMode.ALWAYS)) {
+            val file = File(folder.root, "$mode.preferences_pb")
+            val store = DataStoreOptions(openSettings { file })
+            assertEquals(SaveResult.SAVED, store.save(Options(wakeMode = mode)))
+            val copy = File(folder.root, "copy-$mode.preferences_pb")
+            file.copyTo(copy)
+            assertEquals(OptionsResult.Read(Options(wakeMode = mode)), DataStoreOptions(openSettings { copy }).read())
+        }
+    }
+
+    @Test
+    fun `an unknown wake mode is off`() = runBlocking {
+        val settings = openSettings { file }
+        settings.edit { it[stringPreferencesKey("wake_mode")] = "SOMETHING_NEW" }
+        assertEquals(OptionsResult.Read(Options()), DataStoreOptions(settings).read())
+    }
+
+    @Test
+    fun `the former wake switch is ignored and removed on save`() = runBlocking {
+        val settings = openSettings { file }
+        val old = booleanPreferencesKey("wake_diagnostics")
+        settings.edit { it[old] = true }
+        val store = DataStoreOptions(settings)
+        assertEquals(OptionsResult.Read(Options()), store.read())
+        assertEquals(SaveResult.SAVED, store.save(Options()))
+        assertEquals(null, settings.data.first()[old])
     }
 
     @Test

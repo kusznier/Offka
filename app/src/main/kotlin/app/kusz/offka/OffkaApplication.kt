@@ -155,6 +155,7 @@ open class OffkaApplication : Application() {
     val startSound: StartSound by lazy { ToneStartSound(::headsetAudio, ::isAssistantInBluetooth) }
 
     val phoneMicrophone: AudioSource by lazy { PhoneMicrophone(this) }
+    internal val monitoring: app.kusz.offka.core.port.CaptureCoordinator? by lazy { createMonitoring() }
 
     val carMicrophone: AudioSource by lazy { CarMicrophone(this, { carContext }) }
 
@@ -227,7 +228,8 @@ open class OffkaApplication : Application() {
             now = ZonedDateTime::now,
             eventLog = { Log.i("Session", it) },
             // Only in debug builds: release logs never hold what was said.
-            phraseLog = { if (debugLogging) Log.i("Heard", it) },
+            capture = monitoring,
+            phraseLog = { if (debugLogging && monitoring == null) Log.i("Heard", it) },
         )
     }
 }

@@ -56,6 +56,8 @@ class OptionsSetup(
 
     fun setCalls(enabled: Boolean) = change { it.copy(calls = enabled) }
 
+    fun setWakeMode(mode: WakeMode) = change { it.copy(wakeMode = mode) }
+
     fun setCallback(enabled: Boolean) = change { it.copy(callback = enabled) }
 
     fun setCalendarAndReminders(enabled: Boolean) = change { it.copy(calendarAndReminders = enabled) }

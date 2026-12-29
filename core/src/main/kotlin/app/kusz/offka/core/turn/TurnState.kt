@@ -114,6 +114,8 @@ sealed interface TurnState {
         /** Refused when it started, so the panel stays to show why nothing is heard. */
         val startRefusal: Boolean = false,
         val missingMicrophone: PermissionMissing? = null,
+        /** The service owns this turn. MAIN is only its phone presentation, PANEL once the panel has attached. */
+        val wake: TurnEvent.Wake? = null,
     ) : TurnState
 
     data class Ended(
@@ -406,6 +408,8 @@ sealed interface Answer {
 
 internal val TurnEvent.kind: String
     get() = when (this) {
+        is TurnEvent.Wake -> "voice request"
+        TurnEvent.ShowWake -> "panel shown for a voice request"
         TurnEvent.Shown -> "main screen shown"
         TurnEvent.MicrophoneAllowed -> "microphone allowed"
         is TurnEvent.Assist -> "called on ${screen.kind}" + if (fromHeadset) " by a headset" else ""

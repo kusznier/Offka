@@ -61,7 +61,7 @@ class AssistActivity : SessionActivity(Screen.PANEL) {
         super.onStart()
         if (!gestureTaken) {
             gestureTaken = true
-            start()
+            if (intent.getBooleanExtra(EXTRA_ATTACH, false)) attach() else start()
         } else if (gestureReported) {
             closeWhenDone()
         }
@@ -71,6 +71,7 @@ class AssistActivity : SessionActivity(Screen.PANEL) {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!gestureReported || leavingReported) return
+        if (intent.getBooleanExtra(EXTRA_ATTACH, false)) return attach()
         signal = intent.action
         gestureReported = false
         start()
@@ -104,6 +105,13 @@ class AssistActivity : SessionActivity(Screen.PANEL) {
         super.finish()
     }
 
+    /** Opened for a Session that a voice request has started: shows it, and never starts another (AD-15). */
+    private fun attach() {
+        turnMachine.send(TurnEvent.ShowWake)
+        gestureReported = true
+        closeWhenDone()
+    }
+
     private fun closeWhenDone() {
         if (closing != null) return
         closing = lifecycleScope.launch {
@@ -130,12 +138,15 @@ class AssistActivity : SessionActivity(Screen.PANEL) {
         finish()
     }
 
-    private companion object {
-        const val KEY_SIGNAL = "signal"
-        const val KEY_GESTURE_TAKEN = "gesture_taken"
-        const val KEY_GESTURE_REPORTED = "gesture_reported"
+    internal companion object {
+        /** Set by the wake service: a Session is already running. */
+        const val EXTRA_ATTACH = "attach"
+
+        private const val KEY_SIGNAL = "signal"
+        private const val KEY_GESTURE_TAKEN = "gesture_taken"
+        private const val KEY_GESTURE_REPORTED = "gesture_reported"
 
         /** Long enough to read one word. */
-        val GLANCE = 2.seconds
+        private val GLANCE = 2.seconds
     }
 }

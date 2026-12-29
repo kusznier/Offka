@@ -62,6 +62,10 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 sealed interface TurnEvent {
+    class Wake(val generation: String) : TurnEvent
+
+    /** The panel opened for a voice request shows its Session. Starts nothing and does not take the Session over. */
+    data object ShowWake : TurnEvent
     /** The main screen is visible, which starts no Session. Also sent after a rotation. */
     data object Shown : TurnEvent
 
@@ -469,6 +473,12 @@ internal fun transition(
     memory: Memory,
     mainWasVisible: Boolean,
 ): Transition = when (event) {
+    is TurnEvent.Wake -> if (state is TurnState.InSession) Transition(state) else Transition(
+        TurnState.InSession(newSession, wake = event),
+        listOf(TurnEffect.ReadOptions(newSession)),
+    )
+    TurnEvent.ShowWake ->
+        Transition(if (state is TurnState.InSession && state.wake != null) state.copy(screen = Screen.PANEL) else state)
     TurnEvent.Shown -> when (state) {
         TurnState.Idle, is TurnState.PermissionMissing -> Transition(state)
         is TurnState.InSession -> when {
@@ -492,7 +502,9 @@ internal fun transition(
         },
     )
     is TurnEvent.Assist ->
-        if (state is TurnState.InSession) {
+        if (state is TurnState.InSession && state.wake != null) {
+            manual(state, newSession, event.screen, event.fromHeadset, event.screen == Screen.CAR && !event.fromHeadset)
+        } else if (state is TurnState.InSession) {
             stop(state)
         } else {
             start(
@@ -503,7 +515,8 @@ internal fun transition(
             )
         }
     is TurnEvent.Listen ->
-        if (state is TurnState.InSession) Transition(state) else start(newSession, event.screen)
+        if (state is TurnState.InSession && state.wake != null) manual(state, newSession, event.screen)
+        else if (state is TurnState.InSession) Transition(state) else start(newSession, event.screen)
     TurnEvent.Cancel -> if (state is TurnState.InSession) stop(state) else Transition(state)
     is TurnEvent.Hidden -> hide(state, event.screen, memory)
     TurnEvent.CarDisconnected -> loseCar(state, memory)
@@ -525,6 +538,18 @@ internal fun transition(
         } else {
             Transition(state)
         }
+}
+
+private fun manual(
+    state: TurnState.InSession, id: SessionId, screen: Screen,
+    headset: Boolean = false, carButton: Boolean = false,
+): Transition {
+    // Keep an already playing phone cue. A different route needs its own options and focus.
+    if (!headset && screen != Screen.CAR && state.question == null && state.answer == null &&
+        state.phase in listOf(Phase.STARTING, Phase.LISTENING)
+    ) return Transition(state.copy(screen = screen, wake = null))
+    val replacement = start(id, screen, headset, carButton)
+    return replacement.copy(effects = end(state, TurnState.Idle).effects + replacement.effects)
 }
 
 /** Reads the options before anything is noted, spoken or recorded. */
@@ -575,6 +600,7 @@ internal fun LockRefusal.answer(): Answer = when (this) {
 }
 
 private fun hide(state: TurnState, screen: Screen, memory: Memory): Transition = when {
+    state is TurnState.InSession && state.wake != null -> Transition(state)
     state.screen != screen -> Transition(state)
     screen != Screen.MAIN && memory.mainVisible -> handToMain(state)
     // Leaving because the other app opened is not a cancel: the answer is still to be said.

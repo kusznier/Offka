@@ -592,6 +592,14 @@ class MainActivityTest {
         assertEquals(TurnState.Ended(Answer.Cancelled), state)
     }
 
+    @Test fun unissuedWakeCannotStartRecognition() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication() as SilentApplication
+        app.capture = app.monitoring
+        app.turnMachine.send(TurnEvent.Wake("unissued"))
+        assertEquals(TurnState.Idle, app.turnMachine.state.value)
+        assertEquals(0, app.focusRequests)
+    }
+
     /** Its Sessions wait forever in the start sound, unless [heard] or [spoken] is set. */
     class SilentApplication : OffkaApplication() {
         override val optionsStore = FakeOptionsStore()
@@ -613,6 +621,8 @@ class MainActivityTest {
 
         /** How often the recognizer was asked to listen. */
         var recordings = 0
+        var cues = 0
+        var capture: app.kusz.offka.core.port.CaptureCoordinator? = null
 
         /** Without it a fault is recognized. */
         var heard: RecognitionResult.Recognized? = null
@@ -638,6 +648,7 @@ class MainActivityTest {
                 calendars = FakeCalendars(), calendarChoice = FakeCalendars().choice, clockApp = NoClock,
                 battery = NoBattery, volume = NoVolume, flashlight = NoFlashlight, doNotDisturb = NoDoNotDisturb,
                 messages = NoMessages,
+                capture = capture,
                 now = ZonedDateTime::now,
             )
         }
@@ -660,8 +671,11 @@ class MainActivityTest {
         }
 
         private inner class Sound : StartSound {
-            override suspend fun play(inHeadset: Boolean): SoundResult =
-                if (heard == null && spoken == null && sounds == null) awaitCancellation() else SoundResult.Played
+            override suspend fun play(inHeadset: Boolean): SoundResult {
+                cues++
+                if (heard == null && spoken == null && sounds == null) awaitCancellation()
+                return SoundResult.Played
+            }
 
             override suspend fun keepCarOpen(onOpen: () -> Unit) {
                 onOpen()

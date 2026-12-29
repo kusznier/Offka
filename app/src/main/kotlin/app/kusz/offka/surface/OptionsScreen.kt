@@ -36,6 +36,7 @@ fun OptionsScreen(
     onPanelGlance: (Boolean) -> Unit,
     onSoundAfterAnswer: (Boolean) -> Unit,
     onNotificationApps: () -> Unit = {},
+    diagnostics: @Composable () -> Unit = {},
 ) {
     Page(OptionsText.TITLE) {
         // Above the choices, so that they are seen without scrolling.
@@ -51,6 +52,7 @@ fun OptionsScreen(
             SwitchItem(OptionsText.CAR_BYPASS, state.options.carBypassLock, state.loaded, onCarBypassLock)
         }
         Heading(OptionsText.FUNCTIONS_SECTION)
+        diagnostics()
         Group(padding = ROWS) {
             SwitchItem(OptionsText.CALLS, state.options.calls, state.loaded, onCalls)
             SwitchItem(OptionsText.CALLBACK, state.options.callback, state.loaded, onCallback)

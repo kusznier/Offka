@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.security.MessageDigest
 
 plugins {
     alias(libs.plugins.android.application)
@@ -23,7 +24,49 @@ if (missingSigningNames.isNotEmpty() && missingSigningNames.size < signingNames.
     throw GradleException("Release signing is incomplete. Missing: ${missingSigningNames.joinToString()}")
 }
 
+val balanced = providers.gradleProperty("wakeBalanced").orNull in setOf("", "true")
+val wakeListening = balanced || providers.gradleProperty("wakeListening").orNull in setOf("", "true")
+val trialFiles = File(System.getProperty("user.home"), "Library/Application Support/OFFKA/balanced-v6-assets")
+val nativeTrial = file("../experiments/wakeword/build/balanced")
+if (balanced) {
+    tasks.matching { it.name == "preDebugBuild" }.configureEach {
+        val privateDir = trialFiles
+        val compiled = nativeTrial
+        doFirst {
+            val expected = setOf("offka.tflite", "offka.check", "offka.sha256", "offka.rule")
+            check(privateDir.list()?.toSet() == expected && expected.all { privateDir.resolve(it).isFile })
+            check(compiled.resolve("notices").list()?.toSet() == setOf("balanced-licenses.txt"))
+            check(compiled.resolve("jni/arm64-v8a/libbalanced.so").isFile)
+            val digest = MessageDigest.getInstance("SHA-256")
+            check(digest.digest(privateDir.resolve("offka.tflite").readBytes()).toHexString() ==
+                "ddd6a503610ec75f0920fe994477b52b03aa4b2b2190280b233e24a432680492")
+        }
+    }
+}
 android {
+    sourceSets {
+        if (wakeListening) getByName("testDebug").kotlin.apply {
+            srcDir("src/wakeTest/kotlin")
+            srcDir(if (balanced) "src/balancedTest/kotlin" else "src/dftTest/kotlin")
+        }
+        getByName("release").kotlin.srcDir("src/noWake/kotlin")
+        getByName("debug") {
+            if (wakeListening) {
+                kotlin.srcDir("src/wake/kotlin")
+                manifest.srcFile("src/wake/AndroidManifest.xml")
+                java.srcDir("../experiments/wakeword/detector/java")
+                if (balanced) {
+                    kotlin.srcDir("src/balanced/kotlin")
+                    assets.srcDir(trialFiles)
+                    assets.srcDir(nativeTrial.resolve("notices"))
+                    jniLibs.srcDir(nativeTrial.resolve("jni"))
+                } else {
+                    kotlin.srcDir("src/dft/kotlin")
+                    assets.srcDir(providers.gradleProperty("wakeAssets").orElse("../experiments/wakeword/training/local/assets").get())
+                }
+            } else kotlin.srcDir("src/noWake/kotlin")
+        }
+    }
     namespace = "app.kusz.offka"
     // Compose BOM 2026.12.00 does not build against 37.0.
     compileSdk {
@@ -52,6 +95,7 @@ android {
 
     buildTypes {
         debug {
+            manifestPlaceholders["balanced"] = balanced
             applicationIdSuffix = ".debug"
         }
         release {
@@ -84,6 +128,7 @@ kotlin {
 }
 
 dependencies {
+    if (wakeListening) debugImplementation("com.google.ai.edge.litert:litert:1.4.0")
     implementation(project(":core"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.activity.compose)

@@ -101,6 +101,7 @@ class TurnMachine(
     private val clock: TimeSource = TimeSource.Monotonic,
     /** For debugging only, when set: the recognized words or why there were none, which the main log never holds. */
     private val phraseLog: ((String) -> Unit)? = null,
+    private val capture: app.kusz.offka.core.port.CaptureCoordinator? = null,
 ) {
     private val mutableState = MutableStateFlow<TurnState>(TurnState.Idle)
     val state: StateFlow<TurnState> = mutableState.asStateFlow()
@@ -149,6 +150,13 @@ class TurnMachine(
     private fun process(event: TurnEvent) {
         val came = clock.markNow()
         val before = mutableState.value
+        if (event is TurnEvent.Wake) {
+            if (before is TurnState.InSession) return
+            if (capture?.claimWake(event.generation, event) {
+                    if ((mutableState.value as? TurnState.InSession)?.wake === event) send(TurnEvent.Cancel)
+                } != true
+            ) return
+        }
         val mainWasVisible = memory.mainVisible
         when (event) {
             TurnEvent.Shown, TurnEvent.PermissionDenied(Screen.MAIN) -> memory = memory.copy(mainVisible = true)
@@ -188,11 +196,29 @@ class TurnMachine(
         ) {
             say(session.copy(startRefusal = true), Answer.NeedsUnlock)
         } else proposed
+        if (next.state is TurnState.InSession && next.state.wake == null &&
+            (before !is TurnState.InSession || before.wake != null)
+        ) {
+            capture?.sessionStarted()
+        }
         mutableState.value = next.state
         voiceLevel.listen(next.state.look.hears)
         note(event, came, before, next)
         next.effects.forEach(::execute)
+        if (capture != null && before is TurnState.InSession && next.state !is TurnState.InSession) {
+            val last = work
+            val release = releasing
+            val epoch = ++cleanup
+            scope.launch {
+                last?.join()
+                release?.join()
+                headset.awaitClosed()
+                if (epoch == cleanup && mutableState.value !is TurnState.InSession) capture.sessionEnded()
+            }
+        }
     }
+
+    private var cleanup = 0L
 
     /** False for late news, which may be about a drive that is over. */
     private fun AdapterEvent.isFor(state: TurnState) = state is TurnState.InSession && state.id == session
@@ -623,6 +649,7 @@ class TurnMachine(
             // Cancelled work may still be releasing the microphone or silencing speech. This waits for it even if
             // cancelled itself, so that the next work in turn waits for the real holder too.
             withContext(NonCancellable) { previous?.join() }
+            capture?.awaitRelease()
             ensureActive()
             send(block())
         }

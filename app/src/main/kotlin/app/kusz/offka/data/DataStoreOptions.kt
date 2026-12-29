@@ -10,6 +10,7 @@ import app.kusz.offka.Log
 import app.kusz.offka.core.options.LockBehavior
 import app.kusz.offka.core.options.Options
 import app.kusz.offka.core.options.OptionsResult
+import app.kusz.offka.core.options.WakeMode
 import app.kusz.offka.core.port.OptionsStore
 import app.kusz.offka.core.port.SaveResult
 import kotlin.time.Duration.Companion.seconds
@@ -47,6 +48,8 @@ class DataStoreOptions(private val settings: DataStore<Preferences>) : OptionsSt
                 notificationApps = stored[NOTIFICATION_APPS].orEmpty(),
                 closePanelAfterGlance = stored[CLOSE_PANEL_AFTER_GLANCE] ?: true,
                 soundAfterAnswer = stored[SOUND_AFTER_ANSWER] ?: true,
+                // Unknown means off: listening is never switched on by damage.
+                wakeMode = WakeMode.entries.firstOrNull { it.name == stored[WAKE_MODE] } ?: WakeMode.OFF,
             ),
         )
     } ?: OptionsResult.Unreadable
@@ -65,6 +68,8 @@ class DataStoreOptions(private val settings: DataStore<Preferences>) : OptionsSt
                 it[NOTIFICATION_APPS] = options.notificationApps
                 it[CLOSE_PANEL_AFTER_GLANCE] = options.closePanelAfterGlance
                 it[SOUND_AFTER_ANSWER] = options.soundAfterAnswer
+                if (options.wakeMode == WakeMode.OFF) it.remove(WAKE_MODE) else it[WAKE_MODE] = options.wakeMode.name
+                it.remove(OLD_WAKE)
                 it.remove(OPTIONS_LOST)
             }
         }
@@ -87,6 +92,10 @@ class DataStoreOptions(private val settings: DataStore<Preferences>) : OptionsSt
 
     private companion object {
         const val TAG = "Options"
+        val WAKE_MODE = stringPreferencesKey("wake_mode")
+
+        /** The former switch, never read. */
+        val OLD_WAKE = booleanPreferencesKey("wake_diagnostics")
         val LOCK_BEHAVIOR = stringPreferencesKey("lock_behavior")
         val CAR_BYPASS_LOCK = booleanPreferencesKey("car_bypass_lock")
         val CALLS = booleanPreferencesKey("calls_enabled")

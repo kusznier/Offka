@@ -17,3 +17,7 @@ dependencyResolutionManagement {
 rootProject.name = "OFFKA"
 
 include(":core", ":app")
+if (providers.gradleProperty("wakeProbe").isPresent) {
+    include(":wakeword")
+    project(":wakeword").projectDir = file("experiments/wakeword")
+}

@@ -148,6 +148,180 @@ class TurnMachineTest {
     private lateinit var machine: TurnMachine
     private val state get() = machine.state.value
 
+    private var capture: app.kusz.offka.core.port.CaptureCoordinator? = null
+
+    private fun wakeTest(body: suspend TestScope.(TurnEvent.Wake) -> Unit) {
+        val hit = TurnEvent.Wake("armed")
+        var available = true
+        capture = object : app.kusz.offka.core.port.CaptureCoordinator {
+            override fun claimWake(generation: String, request: Any, cancel: () -> Unit): Boolean {
+                if (!available || request !== hit) return false
+                available = false
+                return true
+            }
+            override fun sessionStarted() { available = false }
+            override suspend fun awaitRelease() = Unit
+            override fun sessionEnded() = Unit
+        }
+        test { body(hit) }
+    }
+
+    @Test fun `screenless wake retains the first cue and ignores stale duplicate and speaking hits`() = wakeTest { hit ->
+        send(TurnEvent.Wake("old"))
+        assertEquals(TurnState.Idle, state)
+        optionsStore.options = Options(soundAfterAnswer = false)
+        send(hit)
+        send(TurnEvent.Hidden(Screen.MAIN))
+        send(hit)
+        endSound()
+        recognize(RecognitionResult.Recognized("Która godzina?"))
+        assertEquals(Answer.Time(12, 0), assertIs<TurnState.InSession>(state).answer)
+        send(hit)
+        endSpeech()
+        send(hit)
+        assertIs<TurnState.Ended>(state)
+        assertEquals(1, adapters.sounds.size)
+        assertEquals(1, adapters.speeches.size)
+    }
+
+    @Test fun `attached panel shows the wake session without starting another`() = wakeTest { hit ->
+        send(TurnEvent.ShowWake)
+        assertEquals(TurnState.Idle, state)
+        send(hit)
+        send(TurnEvent.ShowWake)
+        val shown = assertIs<TurnState.InSession>(state)
+        assertEquals(Screen.PANEL, shown.screen)
+        assertTrue(shown.wake === hit)
+        assertTrue(shown.keepsPanel)
+        send(TurnEvent.Hidden(Screen.PANEL))
+        assertIs<TurnState.InSession>(state)
+        endSound()
+        recognize(RecognitionResult.Recognized("Która godzina?"))
+        endSpeech()
+        assertEquals(1, adapters.sounds.size)
+        assertEquals(1, adapters.speeches.size)
+        assertIs<TurnState.Ended>(state)
+    }
+
+    @Test fun `wake cannot confirm a call or reopen the prepared microphone`() = wakeTest { hit ->
+        calling.contacts = listOf(nowak)
+        send(hit)
+        endSound()
+        recognize(RecognitionResult.Recognized("Zadzwoń do Karoli"))
+        assertEquals("Zadzwonić do: Karola Nowak?", lastSpoken)
+        assertTrue(phoneMicrophone.isRecording)
+        val openings = phoneMicrophone.recordings
+        send(hit)
+        endSpeech()
+        endSound()
+        val waiting = state
+        send(TurnEvent.Wake("armed"))
+        assertEquals(waiting, state)
+        assertEquals(openings, phoneMicrophone.recordings)
+        assertTrue(placed.isEmpty())
+        send(TurnEvent.Cancel)
+    }
+
+    @Test fun `locked wake never inherits the car bypass`() = wakeTest { hit ->
+        optionsStore.options = Options(lockBehavior = LockBehavior.NO_PERSONAL, carBypassLock = true)
+        lockState.locked = true
+        send(hit)
+        endSound()
+        recognize(RecognitionResult.Recognized("Zadzwoń do Kasi"))
+        assertEquals(Answer.NeedsUnlock.text, lastSpoken)
+        assertFalse("contacts" in log)
+    }
+
+    @Test fun `manual phone takes the same cue in either order`() {
+        for (manualFirst in listOf(true, false)) wakeTest { hit ->
+            val count = adapters.sounds.size
+            val manual = TurnEvent.Listen(Screen.MAIN)
+            send(if (manualFirst) manual else hit)
+            send(if (manualFirst) hit else manual)
+            assertEquals(null, assertIs<TurnState.InSession>(state).wake)
+            send(TurnEvent.Cancel)
+            send(hit)
+            assertIs<TurnState.Ended>(state)
+            assertEquals(count + 1, adapters.sounds.size)
+        }
+    }
+
+    @Test fun `wake yields to headset car and focus loss`() {
+        for (route in listOf(Screen.PANEL, Screen.CAR)) wakeTest { hit ->
+            send(hit)
+            send(TurnEvent.Assist(route, fromHeadset = route == Screen.PANEL))
+            val current = assertIs<TurnState.InSession>(state)
+            assertEquals(null, current.wake)
+            assertEquals(route == Screen.PANEL, current.fromHeadset)
+            assertEquals(route == Screen.CAR, current.inCar)
+            send(TurnEvent.Cancel)
+        }
+        wakeTest { hit ->
+            send(hit)
+            adapters.losses.last()()
+            runCurrent()
+            assertEquals(TurnState.Ended(Answer.Cancelled), state)
+        }
+    }
+
+    @Test fun `late wake command after cancellation cannot act or restart`() = wakeTest { hit ->
+        send(hit)
+        endSound()
+        val id = assertIs<TurnState.InSession>(state).id
+        send(TurnEvent.Cancel)
+        send(AdapterEvent.RecognitionEnded(id, RecognitionResult.Recognized("Która godzina?"), false, false, now))
+        send(hit)
+        assertEquals(TurnState.Ended(Answer.Cancelled), state)
+        assertTrue(adapters.speeches.isEmpty())
+        assertFalse(phoneMicrophone.isRecording)
+    }
+
+    @Test fun `wake failures finish once and leave manual controls available`() {
+        for (failure in listOf(RecognitionResult.RecognizerMissing, RecognitionResult.MicrophoneUnavailable)) wakeTest { hit ->
+            send(hit)
+            endSound()
+            recognize(failure)
+            endSpeech()
+            assertEquals(Answer.Fault(failure), assertIs<TurnState.Ended>(state).answer)
+            send(TurnEvent.Listen(Screen.MAIN))
+            assertIs<TurnState.InSession>(state)
+            send(TurnEvent.Cancel)
+        }
+        wakeTest { hit ->
+            adapters.focus = FocusResult.Refused
+            send(hit)
+            assertEquals(TurnState.Ended(Answer.SoundInUse), state)
+        }
+    }
+
+    @Test
+    fun `manual listening waits for diagnostic release and holds ownership through speech`() {
+        val released = CompletableDeferred<Unit>()
+        var owned = false
+        capture = object : app.kusz.offka.core.port.CaptureCoordinator {
+            override fun sessionStarted() { owned = true }
+            override suspend fun awaitRelease() { released.await() }
+            override fun sessionEnded() { owned = false }
+        }
+        test {
+            send(TurnEvent.Listen(Screen.MAIN))
+            assertTrue(owned)
+            assertTrue(adapters.recognitions.isEmpty())
+            assertTrue(adapters.sounds.isEmpty())
+            released.complete(Unit)
+            runCurrent()
+            endSound()
+            recognize(PHRASE)
+            assertTrue(owned)
+            endSpeech()
+            endSound()
+            recognize(PHRASE)
+            assertTrue(owned)
+            endSpeech()
+            assertFalse(owned)
+        }
+    }
+
     private fun test(body: suspend TestScope.() -> Unit) = runTest {
         machine = TurnMachine(
             backgroundScope, adapters, adapters, adapters, phoneMicrophone, carMicrophone, headset, adapters,
@@ -157,6 +331,7 @@ class TurnMachineTest {
             calendars = calendars, calendarChoice = calendars.choice, clockApp = clockApp,
             battery = battery, volume = volume, flashlight = flashlight, doNotDisturb = doNotDisturb,
             messages = FakeMessages(),
+            capture = capture,
             now = { now },
             eventLog = { noted += it }, clock = testScheduler.timeSource,
         )
