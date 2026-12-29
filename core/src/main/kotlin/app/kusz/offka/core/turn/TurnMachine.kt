@@ -171,7 +171,12 @@ class TurnMachine(
         }
         val saved = optionsStore.latestSave
         val current = if (before is TurnState.InSession && saved != null && saved !== initialSave) {
-            before.copy(options = saved, optionsUnreadable = false)
+            // Phone audio choices apply from the next Session, unlike live access restrictions.
+            val currentOptions = saved.copy(
+                spokenAnswers = before.options.spokenAnswers,
+                startSound = before.options.startSound,
+            )
+            before.copy(options = currentOptions, optionsUnreadable = false)
         } else before
         val input = if (event is TurnEvent.PermissionDenied) event.copy(locked = lockState.isLocked()) else event
         val proposed = transition(current, input, SessionId(++lastSession), memory, mainWasVisible)
@@ -521,7 +526,9 @@ class TurnMachine(
                 if (result != SpeechResult.Spoken) closePrepared() else prepared?.let { recording ->
                     val ended = recording.started.elapsedNow()
                     val saved = optionsStore.latestSave?.takeUnless { it === initialSave }
-                    recording.listen((saved ?: session?.options)?.soundAfterAnswer ?: true, ended)
+                    val enabled = session?.options?.startSound != false &&
+                        (saved ?: session?.options)?.soundAfterAnswer != false
+                    recording.listen(enabled, ended)
                 }
                 AdapterEvent.SpeechEnded(effect.session, result)
             }

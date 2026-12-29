@@ -40,6 +40,8 @@ class DataStoreOptionsTest {
         messages = true,
         notificationApps = setOf("org.example.one", "org.example.two"),
         closePanelAfterGlance = false,
+        spokenAnswers = false,
+        startSound = false,
         soundAfterAnswer = false,
     )
 
@@ -56,6 +58,8 @@ class DataStoreOptionsTest {
         assertEquals(true, Options().apps)
         assertEquals(false, Options().messages)
         assertEquals(true, Options().closePanelAfterGlance)
+        assertEquals(true, Options().spokenAnswers)
+        assertEquals(true, Options().startSound)
     }
 
     @Test

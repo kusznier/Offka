@@ -141,8 +141,17 @@ class OptionsActivityTest {
         compose.onNodeWithText(OptionsText.APPS).performScrollTo().assertIsOn()
         compose.onNodeWithText(OptionsText.MESSAGES).performScrollTo().assertIsOff()
         compose.onNodeWithText(OptionsText.PANEL_GLANCE).performScrollTo().assertIsOn()
+        compose.onNodeWithText("Odpowiedzi").performScrollTo().assertExists()
+        compose.onNodeWithText("Mów").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("Dźwięk startowy").performScrollTo().assertIsOn()
         compose.onNodeWithText("Dźwięk startowy po odpowiedzi").performScrollTo().assertIsOn()
         assertEquals(Options(), application.optionsStore.options)
+
+        tap("Tylko na ekranie")
+        compose.onNodeWithText("Tylko na ekranie").assertIsSelected()
+        assertEquals(false, application.optionsStore.options.spokenAnswers)
+        tap("Mów")
+        assertEquals(true, application.optionsStore.options.spokenAnswers)
 
         tap(LockBehavior.NO_PERSONAL.label)
         assertEquals(LockBehavior.NO_PERSONAL, application.optionsStore.options.lockBehavior)
@@ -157,6 +166,7 @@ class OptionsActivityTest {
             OptionsText.MESSAGES to { o: Options -> o.messages },
             OptionsText.CALLS to { o: Options -> o.calls },
             OptionsText.PANEL_GLANCE to { o: Options -> o.closePanelAfterGlance },
+            OptionsText.START_SOUND to { o: Options -> o.startSound },
             OptionsText.SOUND_AFTER_ANSWER to { o: Options -> o.soundAfterAnswer },
         ).forEach { (label, was) ->
             val before = was(application.optionsStore.options)

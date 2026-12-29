@@ -510,6 +510,64 @@ class TurnMachineTest {
     }
 
     @Test
+    fun `screen only finishes without emitting speech`() {
+        val id = SessionId(1)
+        val answer = Answer.Time(12, 0)
+        val session = TurnState.InSession(id, Phase.SPEAKING, answer, options = Options(spokenAnswers = false))
+        val next = transition(session, AdapterEvent.FocusAnswered(id, FocusResult.Granted), id, Memory(), false)
+        assertTrue(next.effects.none { it is TurnEffect.Speak })
+        assertEquals(answer, assertIs<TurnState.Ended>(next.state).answer)
+    }
+
+    @Test
+    fun `silent phone keeps its choices until the next session`() = test {
+        optionsStore.options = Options(spokenAnswers = false, startSound = false)
+        send(TurnEvent.Listen(Screen.MAIN))
+        assertEquals(Phase.LISTENING, phase)
+        optionsStore.save(Options())
+        recognize(PHRASE)
+        assertEquals(Answer.AskToRepeat, assertIs<TurnState.InSession>(state).answer)
+        assertEquals(Phase.LISTENING, phase)
+        recognize(RecognitionResult.Recognized("Która godzina?"))
+        assertEquals(Answer.Time(12, 0), assertIs<TurnState.Ended>(state).answer)
+        assertTrue(adapters.sounds.isEmpty())
+        assertTrue(spoken.isEmpty())
+        send(TurnEvent.Listen(Screen.MAIN))
+        endSound()
+        recognize(PHRASE)
+        assertEquals(1, spoken.size)
+    }
+
+    @Test
+    fun `screen only still sounds for a follow up`() = test {
+        optionsStore.options = Options(spokenAnswers = false)
+        send(TurnEvent.Listen(Screen.MAIN))
+        endSound()
+        recognize(PHRASE)
+        assertEquals(2, adapters.sounds.size)
+        assertTrue(spoken.isEmpty())
+    }
+
+    @Test
+    fun `start sound off also silences the prepared microphone`() = test {
+        optionsStore.options = Options(startSound = false)
+        send(TurnEvent.Listen(Screen.MAIN))
+        recognize(PHRASE)
+        endSpeech()
+        assertEquals(Phase.LISTENING, phase)
+        assertTrue(adapters.sounds.isEmpty())
+    }
+
+    @Test
+    fun `unreadable options keep both sounds on`() = test {
+        optionsStore.result = app.kusz.offka.core.options.OptionsResult.Unreadable
+        send(TurnEvent.Listen(Screen.MAIN))
+        endSound()
+        recognize(PHRASE)
+        assertEquals(1, spoken.size)
+    }
+
+    @Test
     fun `only the first listening sounds when disabled and the warm recording excludes the question`() = test {
         optionsStore.options = Options(soundAfterAnswer = false)
         send(TurnEvent.Listen(Screen.MAIN))
@@ -2303,7 +2361,7 @@ class TurnMachineTest {
 
     @Test
     fun `in the car the start sound comes again each time OFFKA listens`() = test {
-        optionsStore.options = Options(soundAfterAnswer = false)
+        optionsStore.options = Options(soundAfterAnswer = false, startSound = false, spokenAnswers = false)
         listenInCar()
         recognize(PHRASE)
         assertEquals(1, adapters.sounds.size)
@@ -2438,7 +2496,7 @@ class TurnMachineTest {
 
     @Test
     fun `a headset is opened before the start sound, recorded, and closed before each answer`() = test {
-        optionsStore.options = Options(soundAfterAnswer = false)
+        optionsStore.options = Options(soundAfterAnswer = false, startSound = false, spokenAnswers = false)
         listenInHeadset()
         assertEquals(
             listOf(

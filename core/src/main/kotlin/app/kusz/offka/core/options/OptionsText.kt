@@ -21,6 +21,10 @@ object OptionsText {
     fun matchesNotificationApp(label: String, search: String) = normalize(search.trim()) in normalize(label)
 
     const val PANEL_GLANCE = "Panel po krótkiej odpowiedzi"
+    const val ANSWERS = "Odpowiedzi"
+    const val SPEAK = "Mów"
+    const val SCREEN_ONLY = "Tylko na ekranie"
+    const val START_SOUND = "Dźwięk startowy"
     const val SOUND_AFTER_ANSWER = "Dźwięk startowy po odpowiedzi"
 
     const val SAVE_FAILED = "Nie udało się zapisać."

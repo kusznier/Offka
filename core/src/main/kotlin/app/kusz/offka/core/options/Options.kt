@@ -32,6 +32,8 @@ data class Options(
     val notificationApps: Set<String> = emptySet(),
     /** Used only by debug builds with the Balanced detector. */
     val wakeMode: WakeMode = WakeMode.OFF,
+    val spokenAnswers: Boolean = true,
+    val startSound: Boolean = true,
 ) {
     override fun toString() = "Options"
 }

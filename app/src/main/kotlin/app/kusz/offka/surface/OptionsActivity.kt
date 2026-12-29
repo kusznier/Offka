@@ -47,6 +47,8 @@ class OptionsActivity : ComponentActivity() {
                 onApps = setup::setApps,
                 onMessages = setup::setMessages,
                 onPanelGlance = setup::setPanelGlance,
+                onSpokenAnswers = setup::setSpokenAnswers,
+                onStartSound = setup::setStartSound,
                 onSoundAfterAnswer = setup::setSoundAfterAnswer,
             )
         }

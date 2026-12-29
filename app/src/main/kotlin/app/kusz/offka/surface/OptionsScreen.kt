@@ -34,6 +34,8 @@ fun OptionsScreen(
     onApps: (Boolean) -> Unit,
     onMessages: (Boolean) -> Unit,
     onPanelGlance: (Boolean) -> Unit,
+    onSpokenAnswers: (Boolean) -> Unit,
+    onStartSound: (Boolean) -> Unit,
     onSoundAfterAnswer: (Boolean) -> Unit,
     onNotificationApps: () -> Unit = {},
     diagnostics: @Composable () -> Unit = {},
@@ -45,7 +47,7 @@ fun OptionsScreen(
         Heading(OptionsText.LOCK_SECTION)
         Group(Modifier.selectableGroup(), ROWS) {
             LockBehavior.entries.forEach { behavior ->
-                RadioItem(behavior, state.options.lockBehavior == behavior, state.loaded, onLockBehavior)
+                RadioItem(behavior.label, state.options.lockBehavior == behavior, state.loaded) { onLockBehavior(behavior) }
             }
         }
         Group(padding = ROWS) {
@@ -72,6 +74,14 @@ fun OptionsScreen(
             SwitchItem(OptionsText.MESSAGES, state.options.messages, state.loaded, onMessages)
             SideButton(OptionsText.NOTIFICATION_APPS, Modifier.padding(horizontal = 20.dp), state.loaded, onNotificationApps)
             SwitchItem(OptionsText.PANEL_GLANCE, state.options.closePanelAfterGlance, state.loaded, onPanelGlance)
+        }
+        Heading(OptionsText.ANSWERS)
+        Group(Modifier.selectableGroup(), ROWS) {
+            RadioItem(OptionsText.SPEAK, state.options.spokenAnswers, state.loaded) { onSpokenAnswers(true) }
+            RadioItem(OptionsText.SCREEN_ONLY, !state.options.spokenAnswers, state.loaded) { onSpokenAnswers(false) }
+        }
+        Group(padding = ROWS) {
+            SwitchItem(OptionsText.START_SOUND, state.options.startSound, state.loaded, onStartSound)
             SwitchItem(OptionsText.SOUND_AFTER_ANSWER, state.options.soundAfterAnswer, state.loaded, onSoundAfterAnswer)
         }
     }
@@ -79,22 +89,22 @@ fun OptionsScreen(
 
 @Composable
 private fun RadioItem(
-    behavior: LockBehavior,
+    label: String,
     selected: Boolean,
     enabled: Boolean,
-    onSelect: (LockBehavior) -> Unit,
+    onSelect: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(behavior) })
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onSelect)
             .heightIn(min = 48.dp)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null, enabled = enabled)
-        Text(behavior.label, style = MaterialTheme.typography.bodyLarge)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

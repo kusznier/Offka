@@ -74,6 +74,10 @@ class OptionsSetup(
 
     fun setPanelGlance(enabled: Boolean) = change { it.copy(closePanelAfterGlance = enabled) }
 
+    fun setSpokenAnswers(enabled: Boolean) = change { it.copy(spokenAnswers = enabled) }
+
+    fun setStartSound(enabled: Boolean) = change { it.copy(startSound = enabled) }
+
     fun setSoundAfterAnswer(enabled: Boolean) = change { it.copy(soundAfterAnswer = enabled) }
 
     private fun load() {

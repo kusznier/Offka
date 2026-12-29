@@ -743,6 +743,8 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
                     state.copy(awaitedMusic = null, soundReleased = true),
                     listOf(TurnEffect.ReleaseFocus, TurnEffect.PlayMusic(state.id, music)),
                 )
+                state.phase == Phase.SPEAKING && answer != null && state.onPhone && !state.options.spokenAnswers ->
+                    advance(state, AdapterEvent.SpeechEnded(state.id, SpeechResult.Spoken), memory)
                 state.phase == Phase.SPEAKING && answer != null ->
                     Transition(state, listOf(TurnEffect.Speak(state.id, answer, state.phoneNotice, state.phoneReply)))
                 state.usesHeadset ->
@@ -908,7 +910,7 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
                     )
                 }
             }
-            // Nobody is called without having been named aloud.
+            // Announce the name before calling, on screen only when requested.
             is Answer.Calling ->
                 if (note == null) {
                     placeCall(state.copy(phoneNotice = null))
@@ -925,8 +927,11 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
     }
 }
 
+private val TurnState.InSession.onPhone: Boolean
+    get() = !inCar && !fromHeadset
+
 private val TurnState.InSession.phoneReply: Boolean
-    get() = hasListened && !inCar && !fromHeadset && microphoneFor(this) == MicrophoneChoice.PHONE &&
+    get() = hasListened && onPhone && microphoneFor(this) == MicrophoneChoice.PHONE &&
         (answer is Answer.Ask || answer == Answer.AskToRepeat || answer == Answer.SayAgain)
 
 private fun recognize(state: TurnState.InSession, memory: Memory): Transition {
@@ -939,7 +944,7 @@ private fun recognize(state: TurnState.InSession, memory: Memory): Transition {
                 first,
                 state.inCar,
                 carOnce = memory.carMicrophoneFails,
-                playSound = !state.phoneReply || state.options.soundAfterAnswer,
+                playSound = !state.onPhone || (state.options.startSound && (!state.phoneReply || state.options.soundAfterAnswer)),
                 endOfSpeech = if (state.openQuestion == MessageQuestion.Text || state.openQuestion is MessageQuestion.ReplyText) {
                     EndOfSpeech.DICTATION
                 } else {

@@ -47,6 +47,8 @@ class DataStoreOptions(private val settings: DataStore<Preferences>) : OptionsSt
                 messages = stored[MESSAGES] ?: false,
                 notificationApps = stored[NOTIFICATION_APPS].orEmpty(),
                 closePanelAfterGlance = stored[CLOSE_PANEL_AFTER_GLANCE] ?: true,
+                spokenAnswers = stored[SPOKEN_ANSWERS] ?: true,
+                startSound = stored[START_SOUND] ?: true,
                 soundAfterAnswer = stored[SOUND_AFTER_ANSWER] ?: true,
                 // Unknown means off: listening is never switched on by damage.
                 wakeMode = WakeMode.entries.firstOrNull { it.name == stored[WAKE_MODE] } ?: WakeMode.OFF,
@@ -67,6 +69,8 @@ class DataStoreOptions(private val settings: DataStore<Preferences>) : OptionsSt
                 it[MESSAGES] = options.messages
                 it[NOTIFICATION_APPS] = options.notificationApps
                 it[CLOSE_PANEL_AFTER_GLANCE] = options.closePanelAfterGlance
+                it[SPOKEN_ANSWERS] = options.spokenAnswers
+                it[START_SOUND] = options.startSound
                 it[SOUND_AFTER_ANSWER] = options.soundAfterAnswer
                 if (options.wakeMode == WakeMode.OFF) it.remove(WAKE_MODE) else it[WAKE_MODE] = options.wakeMode.name
                 it.remove(OLD_WAKE)
@@ -106,6 +110,8 @@ class DataStoreOptions(private val settings: DataStore<Preferences>) : OptionsSt
         val MESSAGES = booleanPreferencesKey("messages_enabled")
         val NOTIFICATION_APPS = stringSetPreferencesKey("notification_apps")
         val CLOSE_PANEL_AFTER_GLANCE = booleanPreferencesKey("close_panel_after_glance")
+        val SPOKEN_ANSWERS = booleanPreferencesKey("spoken_answers")
+        val START_SOUND = booleanPreferencesKey("start_sound")
         val SOUND_AFTER_ANSWER = booleanPreferencesKey("sound_after_answer")
         val TIMEOUT = 5.seconds
     }
