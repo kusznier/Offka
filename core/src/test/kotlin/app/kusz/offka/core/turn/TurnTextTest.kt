@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class TurnTextTest {
     private val heard = RecognitionResult.Recognized("Prowadź do domu")
@@ -39,6 +40,13 @@ class TurnTextTest {
         val state = session(Phase.SPEAKING, Answer.AskToRepeat)
         assertEquals("Nie rozumiem. Powiedz to jeszcze raz.", state.displayText)
         assertEquals(listOf("Usłyszano: Prowadź do domu"), state.details)
+    }
+
+    @Test
+    fun `the examples of what OFFKA can do show only while it speaks`() {
+        val answer = Answer.Capabilities(listOf(Capability.NAVIGATION))
+        assertTrue("Nawigacja: „Prowadź do domu”" in session(Phase.SPEAKING, answer).details)
+        assertFalse("Nawigacja: „Prowadź do domu”" in session(Phase.LISTENING, answer).details)
     }
 
     @Test

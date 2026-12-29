@@ -77,6 +77,7 @@ private val Answer.isProblem: Boolean
         is Answer.Date,
         is Answer.Weekday,
         is Answer.Battery,
+        is Answer.Capabilities,
         is Answer.Calculated,
         is Answer.VolumeAt,
         is Answer.VolumeAtLimit,

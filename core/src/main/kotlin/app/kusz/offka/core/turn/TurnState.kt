@@ -352,6 +352,9 @@ sealed interface Answer {
 
     data object BatteryUnreadable : Answer
 
+    /** The kinds of Commands that are on in the Opcje, in the order they are said. */
+    data class Capabilities(val kinds: List<Capability>) : Answer
+
     data class Calculated(val value: BigDecimal, val rounded: Boolean) : Answer {
         override fun toString() = "Calculated"
     }

@@ -23,6 +23,17 @@ class QuickAnswerRulesTest {
     }
 
     @Test
+    fun `help questions`() {
+        listOf(
+            "Co potrafisz?", "Co umiesz", "Pomóż mi", "Pomoc", "Proszę, co potrafisz?", "W czym możesz pomóc?",
+            "Pomóż mi, proszę", "W czym możesz mi pomóc", "Co potrafisz zrobić", "Co potrafisz robić",
+            "Co umiesz zrobić", "Co umiesz robić",
+        ).forEach { assertCommand(Command.Help, it) }
+        listOf("Pomóż mi zadzwonić do Karoli", "Co potrafi Karola", "Pomoc drogowa")
+            .forEach { assertEquals(false, interpret(it) == Command.Help, it) }
+    }
+
+    @Test
     fun `date questions`() {
         listOf(
             "Jaki dziś dzień?", "Jaki dzisiaj dzień?", "Który dziś dzień?", "Jaki mamy dziś dzień?",

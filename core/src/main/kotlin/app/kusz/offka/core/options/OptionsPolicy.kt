@@ -49,6 +49,7 @@ fun Command.access(): CommandAccess = when (this) {
     Command.AskDate -> CommandAccess(personal = false, feature = null)
     is Command.AskWeekday -> CommandAccess(personal = false, feature = null)
     Command.AskBattery -> CommandAccess(personal = false, feature = null)
+    Command.Help -> CommandAccess(personal = false, feature = null)
     is Command.AskPlaying -> CommandAccess(personal = false, feature = Feature.MUSIC_AND_PLAYBACK)
     is Command.Calculate -> CommandAccess(personal = false, feature = null)
     is Command.Convert -> CommandAccess(personal = false, feature = null)

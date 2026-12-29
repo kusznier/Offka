@@ -62,6 +62,7 @@ class OptionsPolicyTest {
         Command.AskDate to CommandAccess(false, null),
         Command.AskWeekday(SpokenDay.FromToday(0)) to CommandAccess(false, null),
         Command.AskBattery to CommandAccess(false, null),
+        Command.Help to CommandAccess(false, null),
         Command.AskPlaying() to CommandAccess(false, Feature.MUSIC_AND_PLAYBACK),
         Command.Calculate(Sum(BigDecimal.ONE, SumOperator.PLUS, BigDecimal.ONE)) to CommandAccess(false, null),
         Command.Convert(Conversion(BigDecimal.ONE, MeasureUnit.METER, MeasureUnit.KILOMETER)) to

@@ -41,13 +41,13 @@ val TurnState.details: List<String>
                 heard?.displayText,
                 phoneNotice?.text.takeIf { phase == Phase.SPEAKING },
                 note?.text,
-            )
+            ) + answer.examples.takeIf { phase == Phase.SPEAKING }.orEmpty()
         is TurnState.Ended -> listOfNotNull(
             heard?.displayText,
             phoneNotice?.text,
             if (answer == Answer.PlayingDone && note == SpeechNote.VOICE_MISSING) PLAYING_VOICE_MISSING_TEXT
             else note?.text,
-        )
+        ) + answer.examples
     }
 
 /** Everything the car's screen shows for this state, in lines. Never empty, or AARE would show nothing. */
@@ -257,6 +257,7 @@ val Answer.text: String
         Answer.ClockNotCancelled -> "Budzików i minutników nie odwołuję. Zrobisz to w aplikacji zegara."
         Answer.AlarmTooFar -> "Budzik mogę ustawić tylko na najbliższą dobę."
         is Answer.ClockFailed -> clockProblemText(kind, problem)
+        is Answer.Capabilities -> capabilitiesText(kinds)
         is Answer.Time -> "Jest $hour:${minute.toString().padStart(2, '0')}."
         is Answer.Date ->
             "${capitalized(weekdayName(date.dayOfWeek))}, ${date.dayOfMonth} ${monthName(date.monthValue)} ${date.year}."

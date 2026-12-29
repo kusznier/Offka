@@ -146,15 +146,18 @@ class BareMusicTest {
             "Wyłącz budzik", "Przypomnij mi jutro o lekach", "Ustaw przypomnienie na jutro",
             "Która godzina", "Jaki dziś dzień", "Jaki dzień tygodnia będzie 3 stycznia", "Ile mam baterii",
             "Ile to 2 dodać 3", "Ile to 5 mil w kilometrach", "Ciszej", "Włącz latarkę", "Włącz nie przeszkadzać",
-            "Co gra?",
+            "Co gra?", "Co potrafisz?", "Pomoc", "Pomóż mi", "W czym możesz pomóc?", "Co umiesz?",
         )
         // A new kind of Command needs an example.
         val kinds = Command::class.java.declaredClasses.filter { Command::class.java.isAssignableFrom(it) }.toSet()
         assertEquals(kinds, examples.map { interpret(it).javaClass }.toSet())
         PlaybackAction.entries.forEach { assertTrue(it in PLAYBACK_PHRASES.values) }
-        (examples + PLAYBACK_PHRASES.keys).forEach {
+        // "W" alone often opens a title, so only "w czym" counts as the start of a Command.
+        (examples + PLAYBACK_PHRASES.keys).filterNot { it.startsWith("W czym") }.forEach {
             assertNull(bareMusicName("${it.substringBefore(' ')} Kult"), it)
         }
+        assertNull(bareMusicName("W czym Kult"))
+        assertEquals("W stronę słońca", bareMusicName("W stronę słońca"))
     }
 
     private fun answer(phrase: String, name: String = "Kuba Badach Jazzy Christmas") = musicAnswer(phrase, name)

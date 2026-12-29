@@ -112,6 +112,9 @@ sealed interface Command : Interpretation {
 
     data object AskBattery : Command
 
+    /** For the kinds of Commands that OFFKA understands. */
+    data object Help : Command
+
     /** For what the noted player plays: its title and artist, or only the artist when [artistOnly]. */
     data class AskPlaying(val artistOnly: Boolean = false) : Command {
         override fun toString() = "AskPlaying"
@@ -164,6 +167,7 @@ internal val Command.kind: String
         Command.AskDate -> "AskDate"
         is Command.AskWeekday -> "AskWeekday"
         Command.AskBattery -> "AskBattery"
+        Command.Help -> "Help"
         is Command.AskPlaying -> "AskPlaying"
         is Command.Calculate -> "Calculate"
         is Command.Convert -> "Convert"

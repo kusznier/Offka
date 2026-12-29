@@ -20,6 +20,8 @@ internal fun bareMusicName(phrase: String): String? {
     // "Trochę słońca" and "Daj mi tę noc" may be titles. "Trochę głośniej" and "daj muzykę ciszej" are about the volume.
     fun startsCommand(word: String) = word in COMMAND_OPENINGS && word !in VOLUME_LEAD_INS
     if (startsCommand(first) || first in INFINITIVES || startsCommand(opening.first().normalized)) return null
+    // "W czym możesz pomóc" asks for help. "W" alone often opens a title.
+    if (opening.take(2).map { it.normalized } == listOf("w", "czym")) return null
     if (first in VOLUME_LEAD_INS && namesVolume(opening)) return null
     // As after a verb, where "hej" can belong to the name. "Muzyka" and "zespół" can too: "Muzyka Końca Lata".
     return textOf(
@@ -143,7 +145,7 @@ internal val COMMAND_OPENINGS = NAVIGATION_VERBS + CALLING_VERBS + "polacz" + AP
     setOf("co", "czego", "jaki", "jaka", "jakie") +
     setOf("co", "jakie", "sprawdz", "przeczytaj") +
     VOLUME_VERBS + FLASHLIGHT_VERBS + DO_NOT_DISTURB_VERBS + MESSAGE_VERBS + REPLY_VERBS +
-    "nawigoj" + "przypomni"
+    "nawigoj" + "przypomni" + setOf("pomoc", "pomoz")
 
 internal val REQUESTS = setOf("mozesz", "moglbys", "moglabys")
 private val MUSIC_INFINITIVES =

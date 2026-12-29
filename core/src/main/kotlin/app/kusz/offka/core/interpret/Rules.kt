@@ -7,9 +7,15 @@ import app.kusz.offka.core.resolve.editDistance
 fun interpret(phrase: String): Interpretation =
     navigation(phrase) ?: playback(phrase) ?: music(phrase) ?: askPlaying(phrase) ?: call(phrase)
         ?: callBack(phrase) ?: message(phrase) ?: timer(phrase) ?: alarm(phrase) ?: cancelClock(phrase)
-        ?: quickAnswer(phrase)
+        ?: help(phrase) ?: quickAnswer(phrase)
         ?: volume(phrase) ?: flashlight(phrase) ?: doNotDisturb(phrase) ?: app(phrase) ?: reminder(phrase)
         ?: newEvent(phrase) ?: plan(phrase) ?: NotUnderstood
+
+/** One of the fixed questions about what OFFKA can do, with polite words anywhere and nothing else. */
+private fun help(phrase: String): Command.Help? {
+    val meaningful = wordsOf(phrase).map { it.normalized }.filter { it !in COURTESIES }
+    return if (meaningful in HELP_QUESTIONS) Command.Help else null
+}
 
 /** Polite words, a verb, more of them or "mnie", a preposition, and the destination up to closing polite words. */
 private fun navigation(phrase: String): Command.Navigate? {
@@ -202,6 +208,18 @@ private val CALL_BACK_IMPERATIVE = Regex(CALL_BACK_STEM)
 
 /** Also "oddzwonię", "oddzwonić", "oddzwoni", "oddzwonił". */
 private val CALL_BACK_FORM = Regex("$CALL_BACK_STEM(i|ie|ic|il|my|cie|imy)?")
+private val HELP_QUESTIONS = setOf(
+    listOf("co", "potrafisz"),
+    listOf("co", "umiesz"),
+    listOf("pomoz", "mi"),
+    listOf("pomoc"),
+    listOf("w", "czym", "mozesz", "pomoc"),
+    listOf("w", "czym", "mozesz", "mi", "pomoc"),
+    listOf("co", "potrafisz", "zrobic"),
+    listOf("co", "potrafisz", "robic"),
+    listOf("co", "umiesz", "zrobic"),
+    listOf("co", "umiesz", "robic"),
+)
 private val CALLERS = setOf("niego", "niej", "nich")
 private val CALLBACK_QUESTIONS = setOf(
     listOf("kto", "dzwonil"),

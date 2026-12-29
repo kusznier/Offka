@@ -54,6 +54,7 @@ class TurnLookTest {
             Answer.Ask(ReadFirst(app.kusz.offka.core.port.Conversation("k", "Jan", "SMS", false, 1), "Czytać?", setOf("sms"))),
             Answer.NotPreparing,
             Answer.SendingEnded(SendResult.DraftOpened),
+            Answer.Capabilities(listOf(Capability.NAVIGATION, Capability.QUICK_QUESTIONS)),
         ).forEach { assertEquals(TurnLook.DONE, TurnState.Ended(it).look, "$it") }
     }
 

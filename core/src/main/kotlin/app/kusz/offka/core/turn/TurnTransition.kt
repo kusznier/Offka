@@ -1194,6 +1194,7 @@ internal fun carryOut(
             is Said.Clear -> say(acting, Answer.Weekday(day.value.dayOfWeek), heard)
             else -> notUnderstood(state, heard)
         }
+        Command.Help -> say(acting, Answer.Capabilities(capabilities(state.options)), heard)
         Command.AskBattery -> Transition(acting, listOf(TurnEffect.ReadBattery(state.id)))
         is Command.Calculate -> when (val result = calculate(command.sum)) {
             ArithmeticOutcome.DivideByZero -> say(acting, Answer.CannotDivideByZero, heard)

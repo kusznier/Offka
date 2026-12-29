@@ -5091,6 +5091,7 @@ class TurnMachineTest {
         "Jaki dziś dzień?",
         "Jaki dzień tygodnia będzie jutro?",
         "Ile mam baterii?",
+        "Co potrafisz?",
         "Co gra?",
         "Ile to 12 razy 7?",
         "Ile kilogramów to 10 funtów?",
@@ -7544,6 +7545,54 @@ class TurnMachineTest {
         val shown = ended.toString() + ended.displayText + ended.carText
         assertFalse("Dziwny" in shown || "Czesław" in shown || "Niemen" in shown, shown)
         assertEquals("focus released", log.last(), text)
+    }
+
+    @Test
+    fun `help names the kinds that are on and shows one example for each`() = test {
+        val full = "Mogę prowadzić do domu, puszczać muzykę, dzwonić i oddzwaniać, " +
+            "ustawiać minutniki, budziki i przypomnienia oraz odpowiadać na pytania o godzinę, datę i baterię. " +
+            "Więcej przykładów jest na ekranie."
+        optionsStore.options = Options(callback = true)
+        listOf("Co potrafisz?", "Co umiesz", "Pomóż mi", "Pomoc", "Proszę, co potrafisz?", "W czym możesz pomóc?")
+            .forEach { answer(it, full) }
+        val ended = assertIs<TurnState.Ended>(state)
+        assertTrue(ended.details.containsAll(Capability.entries.filter { it in capabilities(Options(callback = true)) }
+            .map { it.example }), "${ended.details}")
+        assertTrue("Aplikacje: „Otwórz Spotify”" in ended.details, "${ended.details}")
+        assertTrue(ended.carText.startsWith(full) && "Aplikacje: „Otwórz Spotify”" in ended.carText, ended.carText)
+        assertTrue("Command: Help" in noted && "Session ended: Capabilities" in noted, "$noted")
+
+        optionsStore.options = Options(calls = false, messages = false)
+        answer(
+            "Co potrafisz?",
+            "Mogę prowadzić do domu, puszczać muzykę, ustawiać minutniki, budziki i przypomnienia, " +
+                "otwierać aplikacje oraz odpowiadać na pytania o godzinę, datę i baterię. Więcej przykładów jest na ekranie.",
+        )
+        val shown = assertIs<TurnState.Ended>(state).carText
+        assertFalse("Połączenia" in shown || "Wiadomości" in shown || "dzwoni" in shown, shown)
+
+        optionsStore.options = Options(
+            calls = false, callback = false, calendarAndReminders = false, musicAndPlayback = false,
+            apps = false, messages = false,
+        )
+        answer(
+            "Co potrafisz?",
+            "Mogę prowadzić do domu, ustawiać minutniki i budziki oraz odpowiadać na pytania o godzinę, datę " +
+                "i baterię. Więcej przykładów jest na ekranie.",
+        )
+        assertEquals(3, assertIs<TurnState.Ended>(state).details.count { "„" in it })
+
+        optionsStore.options = Options(messages = true)
+        say(phrase("Co potrafisz?"))
+        endSpeech()
+        assertTrue("Wiadomości: „Napisz SMS do Karoli”" in assertIs<TurnState.Ended>(state).details, "$state")
+
+        optionsStore.options = Options(calls = false, callback = true)
+        say(phrase("Co potrafisz?"))
+        assertTrue(lastSpoken.startsWith("Mogę prowadzić do domu, puszczać muzykę, oddzwaniać, "), lastSpoken)
+        assertFalse("dzwonić" in lastSpoken, lastSpoken)
+        endSpeech()
+        assertTrue("Oddzwanianie: „Oddzwoń”" in assertIs<TurnState.Ended>(state).details, "$state")
     }
 
     @Test
