@@ -1,0 +1,5 @@
+/training/local/
+*.wav
+*.pcm
+*.tflite
+__pycache__/
