@@ -145,6 +145,7 @@ class TurnMachineTest {
     private val doNotDisturb = FakeDoNotDisturb()
     private var now = ZonedDateTime.of(2026, 12, 27, 12, 0, 20, 0, ZoneId.of("Europe/Warsaw"))
     private val noted = mutableListOf<String>()
+    private val phrases = mutableListOf<String>()
     private lateinit var machine: TurnMachine
     private val state get() = machine.state.value
 
@@ -332,6 +333,7 @@ class TurnMachineTest {
             battery = battery, volume = volume, flashlight = flashlight, doNotDisturb = doNotDisturb,
             messages = FakeMessages(),
             capture = capture,
+            phraseLog = { phrases += it },
             now = { now },
             eventLog = { noted += it }, clock = testScheduler.timeSource,
         )
@@ -361,6 +363,48 @@ class TurnMachineTest {
     private fun TestScope.endSpeech(result: SpeechResult = SpeechResult.Spoken) {
         adapters.speeches.last().answer.complete(result)
         runCurrent()
+    }
+
+    @Test fun `only current listening shows partial words and only the final result is logged`() = test {
+        send(TurnEvent.Listen(Screen.MAIN))
+        val call = adapters.recognitions.last()
+        call.onPartial("early")
+        endSound()
+        val listening = assertIs<TurnState.InSession>(state)
+        assertEquals(emptyList(), listening.details)
+        for (text in listOf("Zadzwoń", "Zadzwoń do Ka")) {
+            call.onPartial(text)
+            assertEquals("Słucham", state.displayText)
+            assertEquals(listOf(text), state.details)
+            assertEquals(listening.carText, state.carText)
+            assertFalse(text in state.toString())
+            assertFalse(text in AdapterEvent.Partial(listening.id, text).toString())
+            assertFalse(noted.any { text in it })
+            assertTrue(phrases.isEmpty())
+        }
+        call.onPartial("  ")
+        assertEquals(listOf("Zadzwoń do Ka"), state.details)
+        progress(RecognitionProgress.PROCESSING)
+        call.onPartial("late")
+        assertEquals(null, assertIs<TurnState.InSession>(state).partial)
+        assertTrue(state.details.isEmpty())
+        recognize(RecognitionResult.Recognized("Zadzwoń do Karoli"))
+        assertTrue("Usłyszano: Zadzwoń do Karoli" in state.details)
+        assertEquals(listOf("Zadzwoń do Karoli"), phrases)
+    }
+
+    @Test fun `partials from an earlier session cannot replace current words`() = test {
+        send(TurnEvent.Listen(Screen.MAIN))
+        endSound()
+        val call = adapters.recognitions.last()
+        send(TurnEvent.Cancel)
+        adapters.current.released.complete(Unit)
+        listenInCar()
+        adapters.recognitions.last().onPartial("current")
+        call.onPartial("old session")
+        assertEquals(Phase.LISTENING, phase)
+        assertEquals(listOf("current"), state.details)
+        assertEquals("Słucham", state.carText)
     }
 
     private fun TestScope.failFirstRound(speech: SpeechResult = SpeechResult.Spoken) {
@@ -8429,7 +8473,11 @@ class TurnMachineTest {
     private val phase get() = assertIs<TurnState.InSession>(state).phase
 
     /** One call to an adapter. */
-    private class Call<T>(val name: String, val onProgress: (RecognitionProgress) -> Unit = {}) {
+    private class Call<T>(
+        val name: String,
+        val onProgress: (RecognitionProgress) -> Unit = {},
+        val onPartial: (String) -> Unit = {},
+    ) {
         val answer = CompletableDeferred<T>()
 
         /** Completes the release that follows a cancellation. */
@@ -8520,11 +8568,12 @@ class TurnMachineTest {
             startSignal: StartSignal?,
             limit: Duration?,
             endOfSpeech: EndOfSpeech,
+            onPartial: (String) -> Unit,
             onProgress: (RecognitionProgress) -> Unit,
         ): RecognitionResult = coroutineScope {
             limits += limit
             signalled += startSignal != null
-            val call = Call<RecognitionResult>("recording", onProgress).also { recognitions += it }
+            val call = Call<RecognitionResult>("recording", onProgress, onPartial).also { recognitions += it }
             val heard = CompletableDeferred<Unit>()
             signal = launch {
                 if (startSignal == null) return@launch

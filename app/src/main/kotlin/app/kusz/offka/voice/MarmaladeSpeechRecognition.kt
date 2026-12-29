@@ -44,12 +44,13 @@ class MarmaladeSpeechRecognition(
         startSignal: StartSignal?,
         limit: Duration?,
         endOfSpeech: EndOfSpeech,
+        onPartial: (String) -> Unit,
         onProgress: (RecognitionProgress) -> Unit,
     ): RecognitionResult = withContext(mainDispatcher) {
         noteMemory()
         val started = clock.markNow()
         val result = if (connector.isInstalled()) {
-            request(audio, startSignal, limit ?: LISTENING_LIMIT, endOfSpeech, onProgress)
+            request(audio, startSignal, limit ?: LISTENING_LIMIT, endOfSpeech, onPartial, onProgress)
         } else {
             RecognitionResult.RecognizerMissing
         }
@@ -62,10 +63,11 @@ class MarmaladeSpeechRecognition(
         startSignal: StartSignal?,
         limit: Duration,
         endOfSpeech: EndOfSpeech,
+        onPartial: (String) -> Unit,
         onProgress: (RecognitionProgress) -> Unit,
     ): RecognitionResult {
         val session = connector.open(endOfSpeech.pause) ?: return RecognitionResult.Failed
-        val listening = Listening(audio, startSignal, limit, endOfSpeech, onProgress, session)
+        val listening = Listening(audio, startSignal, limit, endOfSpeech, onPartial, onProgress, session)
         // The scope inside ends only after the microphone is released, also when cancelled.
         return try {
             listening.run()
@@ -116,6 +118,7 @@ class MarmaladeSpeechRecognition(
         private val startSignal: StartSignal?,
         private val limit: Duration,
         private val endOfSpeech: EndOfSpeech,
+        private val onPartial: (String) -> Unit,
         private val onProgress: (RecognitionProgress) -> Unit,
         session: RecognizerSession,
     ) {
@@ -134,6 +137,9 @@ class MarmaladeSpeechRecognition(
 
         /** The first outcome wins; whatever arrives later is ignored. */
         private val outcome = CompletableDeferred<RecognitionResult>()
+
+        @Volatile
+        private var acceptingPartials = false
 
         /** What was passed on to Marmalade, in bytes. */
         @Volatile
@@ -157,7 +163,9 @@ class MarmaladeSpeechRecognition(
                     signalEnded.complete(Unit)
                 }
 
+                acceptingPartials = true
                 val early = withTimeoutOrNull(limit) { outcomeOr(audioEnded) }
+                acceptingPartials = false
                 if (early != null) return@coroutineScope early
                 val end = if (audioEnded.isCompleted) audioEnded.await() else "the limit"
                 notes.end = end
@@ -173,6 +181,7 @@ class MarmaladeSpeechRecognition(
                 val cutOff = startSignal != null && end != RECOGNIZER
                 if (cutOff && result is RecognitionResult.Recognized) result.copy(cutOff = true) else result
             } finally {
+                acceptingPartials = false
                 recording.cancel()
             }
         }
@@ -257,6 +266,12 @@ class MarmaladeSpeechRecognition(
                 override fun onEndOfSpeech() {
                     // Before the signal has ended there was nothing to hear, and it is only giving up.
                     if (asked === request && signalEnded.isCompleted) audioEnded.complete(RECOGNIZER)
+                }
+
+                override fun onPartial(text: String) {
+                    if (asked === request && acceptingPartials && !audioEnded.isCompleted && !outcome.isCompleted) {
+                        this@Listening.onPartial(text)
+                    }
                 }
 
                 override fun onResult(result: RecognitionResult) {

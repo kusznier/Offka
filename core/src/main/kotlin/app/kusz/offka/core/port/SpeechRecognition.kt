@@ -25,6 +25,7 @@ interface SpeechRecognition {
         startSignal: StartSignal? = null,
         limit: Duration? = null,
         endOfSpeech: EndOfSpeech = EndOfSpeech.USUAL,
+        onPartial: (String) -> Unit = {},
         onProgress: (RecognitionProgress) -> Unit,
     ): RecognitionResult
 }

@@ -33,10 +33,14 @@ val TurnState.displayText: String
 
 /** The smaller Polish lines under [displayText]. */
 val TurnState.details: List<String>
-    get() = when (this) {
+    get() = details(includePartial = true)
+
+private fun TurnState.details(includePartial: Boolean): List<String> =
+    when (this) {
         TurnState.Idle, is TurnState.PermissionMissing -> emptyList()
         is TurnState.InSession ->
             listOfNotNull(
+                partial.takeIf { includePartial && phase == Phase.LISTENING },
                 answer?.text.takeIf { phase != Phase.SPEAKING },
                 heard?.displayText,
                 phoneNotice?.text.takeIf { phase == Phase.SPEAKING },
@@ -54,7 +58,7 @@ val TurnState.details: List<String>
 val TurnState.carText: String
     get() = when (this) {
         TurnState.Idle -> "Naciśnij przycisk głosowy, żeby zacząć."
-        else -> (listOf(displayText) + details).joinToString("\n")
+        else -> (listOf(displayText) + details(includePartial = false)).joinToString("\n")
     }
 
 /** The Polish text of this answer, the same aloud and on the screen. */

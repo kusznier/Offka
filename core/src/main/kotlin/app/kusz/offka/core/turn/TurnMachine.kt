@@ -297,6 +297,7 @@ class TurnMachine(
                 AdapterEvent.SoundEnded(effect.session)
             }
             is TurnEffect.Recognize -> startWork {
+                val onPartial = { text: String -> send(AdapterEvent.Partial(effect.session, text)) }
                 val onProgress = { progress: RecognitionProgress ->
                     send(AdapterEvent.RecognitionProgressed(effect.session, progress))
                 }
@@ -305,7 +306,7 @@ class TurnMachine(
                     if (progress != RecognitionProgress.LISTENING) onProgress(progress)
                 }
                 val result = if (effect.inCar) {
-                    recognizeInCar(effect, onProgress)
+                    recognizeInCar(effect, onPartial, onProgress)
                 } else {
                     val source = when (effect.first) {
                         // The car's is only for Sessions in the car.
@@ -317,7 +318,9 @@ class TurnMachine(
                         MicrophoneChoice.HEADSET -> voiceLevel.of(headset.microphone)
                     }
                     try {
-                        recognition.recognize(source, endOfSpeech = effect.endOfSpeech, onProgress = onLaterProgress)
+                        recognition.recognize(
+                            source, endOfSpeech = effect.endOfSpeech, onPartial = onPartial, onProgress = onLaterProgress,
+                        )
                     } finally {
                         closePrepared()
                     }
@@ -529,6 +532,7 @@ class TurnMachine(
     /** Listens again if the car's sound breaks off too early, as long as [CarFirstMicrophone] has tries left. */
     private suspend fun recognizeInCar(
         effect: TurnEffect.Recognize,
+        onPartial: (String) -> Unit,
         onProgress: (RecognitionProgress) -> Unit,
     ): RecognitionResult {
         headsetGone()
@@ -551,7 +555,7 @@ class TurnMachine(
             onPhoneSound = { report(AdapterEvent.PhoneHeard(effect.session, it)) },
         )
         while (true) {
-            val result = listenInCar(source, effect.endOfSpeech, onProgress)
+            val result = listenInCar(source, effect.endOfSpeech, onPartial, onProgress)
             if (result != RecognitionResult.MicrophoneUnavailable || !source.carBrokeOff) return result
             send(AdapterEvent.CarBrokeOff(effect.session))
         }
@@ -561,6 +565,7 @@ class TurnMachine(
     private suspend fun listenInCar(
         source: AudioSource,
         endOfSpeech: EndOfSpeech,
+        onPartial: (String) -> Unit,
         onProgress: (RecognitionProgress) -> Unit,
     ): RecognitionResult {
         // Ends only after the way has been let go.
@@ -584,7 +589,7 @@ class TurnMachine(
             }
             try {
                 val limit = if (endOfSpeech == EndOfSpeech.DICTATION) CAR_DICTATION_LIMIT else CAR_COMMAND_LIMIT
-                recognition.recognize(source, startSignal, limit, endOfSpeech, onProgress)
+                recognition.recognize(source, startSignal, limit, endOfSpeech, onPartial, onProgress)
             } finally {
                 way.cancel()
             }

@@ -51,6 +51,7 @@ class MarmaladeConnectorTest {
             AudioFormat.ENCODING_PCM_16BIT,
             intent.getIntExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, 0),
         )
+        assertTrue(intent.getBooleanExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false))
         assertEquals("pl-PL", intent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
         assertEquals(
             500,

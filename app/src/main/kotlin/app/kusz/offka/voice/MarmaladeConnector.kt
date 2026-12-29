@@ -129,7 +129,10 @@ private class MarmaladeSession(
         override fun onBeginningOfSpeech() = Unit
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onPartialResults(partialResults: Bundle?) = Unit
+        override fun onPartialResults(partialResults: Bundle?) {
+            partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()?.takeIf { it.isNotBlank() }?.let(listener::onPartial)
+        }
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 }
@@ -158,7 +161,7 @@ private fun recognitionIntent(audio: ParcelFileDescriptor, endOfSpeech: Duration
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pl-PL")
-        .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         .putExtra(
             RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS,
             endOfSpeech.inWholeMilliseconds.toInt(),

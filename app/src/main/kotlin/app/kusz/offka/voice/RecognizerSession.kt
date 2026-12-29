@@ -26,6 +26,7 @@ interface RecognizerSession : AudioSink {
 
 /** Called on the main thread. */
 interface RecognizerListener {
+    fun onPartial(text: String) = Unit
     fun onReady()
     fun onEndOfSpeech()
     fun onResult(result: RecognitionResult)

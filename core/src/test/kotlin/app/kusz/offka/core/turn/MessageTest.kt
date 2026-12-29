@@ -1371,6 +1371,7 @@ class MessageTest {
             startSignal: StartSignal?,
             limit: Duration?,
             endOfSpeech: EndOfSpeech,
+            onPartial: (String) -> Unit,
             onProgress: (RecognitionProgress) -> Unit,
         ): RecognitionResult {
             pauses += endOfSpeech

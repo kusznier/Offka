@@ -102,6 +102,9 @@ internal sealed interface AdapterEvent : TurnEvent {
     data class FocusLost(override val session: SessionId) : AdapterEvent
     data class HeadsetOpened(override val session: SessionId, val result: HeadsetResult) : AdapterEvent
     data class SoundEnded(override val session: SessionId) : AdapterEvent
+    data class Partial(override val session: SessionId, val text: String) : AdapterEvent {
+        override fun toString() = "Partial(session=$session)"
+    }
     data class RecognitionProgressed(
         override val session: SessionId,
         val progress: RecognitionProgress,
@@ -534,7 +537,11 @@ internal fun transition(
         }
     is AdapterEvent ->
         if (state is TurnState.InSession && state.id == event.session) {
-            advance(state, event, memory)
+            val next = advance(state, event, memory)
+            val after = next.state
+            if (after is TurnState.InSession && after.phase != Phase.LISTENING && after.partial != null) {
+                next.copy(state = after.copy(partial = null))
+            } else next
         } else {
             Transition(state)
         }
@@ -790,6 +797,9 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
                 state.copy(phoneRecorded = true, phoneNotice = PhoneNotice.HEADSET_NOT_ALLOWED)
             else -> state
         },
+    )
+    is AdapterEvent.Partial -> Transition(
+        if (state.phase == Phase.LISTENING && event.text.isNotBlank()) state.copy(partial = event.text) else state,
     )
     is AdapterEvent.RecognitionProgressed -> when (event.progress) {
         // On the phone this can come late, when the recording has already ended.

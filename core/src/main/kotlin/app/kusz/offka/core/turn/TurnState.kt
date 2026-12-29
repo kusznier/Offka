@@ -116,7 +116,10 @@ sealed interface TurnState {
         val missingMicrophone: PermissionMissing? = null,
         /** The service owns this turn. MAIN is only its phone presentation, PANEL once the panel has attached. */
         val wake: TurnEvent.Wake? = null,
-    ) : TurnState
+        val partial: String? = null,
+    ) : TurnState {
+        override fun toString() = "InSession(id=$id, phase=$phase, screen=$screen)"
+    }
 
     data class Ended(
         val answer: Answer,

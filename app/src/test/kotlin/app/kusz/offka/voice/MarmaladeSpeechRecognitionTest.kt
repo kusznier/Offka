@@ -44,13 +44,18 @@ class MarmaladeSpeechRecognitionTest {
     private val connector = FakeConnector()
     private var limit: Duration? = null
     private var memoryNotes = 0
+    private val partials = mutableListOf<String>()
 
     private fun TestScope.recognize(endOfSpeech: EndOfSpeech = EndOfSpeech.USUAL): Deferred<RecognitionResult> {
         val recognition = MarmaladeSpeechRecognition(
             connector, StandardTestDispatcher(testScheduler), testScheduler.timeSource,
             noteMemory = { memoryNotes++ },
         )
-        return async { recognition.recognize(microphone, endOfSpeech = endOfSpeech) { progress += it } }
+        return async {
+            recognition.recognize(microphone, endOfSpeech = endOfSpeech, onPartial = { partials += it }) {
+                progress += it
+            }
+        }
             .also { runCurrent() }
     }
 
@@ -70,7 +75,10 @@ class MarmaladeSpeechRecognitionTest {
         assertEquals(listOf(LISTENING), progress)
         assertTrue(session.written > 0)
 
+        session.listener!!.onPartial("Prowadź")
         session.listener!!.onEndOfSpeech()
+        session.listener!!.onPartial("late")
+        assertEquals(listOf("Prowadź"), partials)
         session.listener!!.onResult(RecognitionResult.Recognized("Prowadź do domu"))
 
         assertEquals(RecognitionResult.Recognized("Prowadź do domu"), result.await())
@@ -101,7 +109,9 @@ class MarmaladeSpeechRecognitionTest {
             connector, StandardTestDispatcher(testScheduler), testScheduler.timeSource,
             noteMemory = { memoryNotes++ },
         )
-        return async { recognition.recognize(microphone, signal, limit) { progress += it } }.also { runCurrent() }
+        return async {
+            recognition.recognize(microphone, signal, limit, onPartial = { partials += it }) { progress += it }
+        }.also { runCurrent() }
     }
 
     @Test
@@ -131,9 +141,13 @@ class MarmaladeSpeechRecognitionTest {
         advanceTimeBy(1010.milliseconds)
         assertEquals(0, session.written)
         val before = microphone.chunks
+        session.listener!!.onPartial("early")
+        assertTrue(partials.isEmpty())
 
         signal.ended.complete(Unit)
         runCurrent()
+        session.listener!!.onPartial("tak")
+        assertEquals(listOf("tak"), partials)
         advanceTimeBy(1.seconds)
         assertTrue(microphone.chunks > before)
         assertEquals((microphone.chunks - before) * 640, session.written)
