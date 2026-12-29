@@ -36,7 +36,7 @@ public final class Detector implements AutoCloseable {
             threshold = rule.readFloat();
             consecutive = rule.readInt();
             if (balanced) {
-                Stream.verify(data, "ddd6a503610ec75f0920fe994477b52b03aa4b2b2190280b233e24a432680492");
+                Stream.verify(data, "1b3ddaf28b5f097c51f4468a912583e54631d0306ea201790aee1c269a8e8bfb");
                 if (threshold != .75f || consecutive != 20) throw new IOException("balanced rule");
             } else if (consecutive == 20) throw new IOException("unexpected frontend");
             if (rule.read() != -1) throw new IOException("invalid rule");

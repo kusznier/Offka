@@ -9,7 +9,7 @@ root = Path(__file__).resolve().parents[2]
 assets = root / "experiments/wakeword/training/local/assets"
 balanced = "--balanced" in sys.argv
 if balanced:
-    assets = Path.home() / "Library/Application Support/OFFKA/balanced-v6-assets"
+    assets = Path.home() / "Library/Application Support/OFFKA/balanced-v7b-assets"
 aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0/aapt"
 for variant in ("debug", "release"):
     enabled = variant == "debug" and (balanced or "--enabled" in sys.argv)

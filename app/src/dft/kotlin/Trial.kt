@@ -6,5 +6,5 @@ internal const val HOP = 20
 internal const val HOLD = 7
 internal const val MODEL_NAME = "DFT"
 
-/** Only Balanced v6 may start Sessions. */
+/** Only the Balanced trial model may start Sessions. */
 internal fun app.kusz.offka.OffkaApplication.startWake(token: String): Unit = throw UnsupportedOperationException()

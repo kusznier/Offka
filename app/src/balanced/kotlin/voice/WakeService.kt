@@ -33,7 +33,7 @@ internal fun OffkaApplication.startWake(token: String) {
 }
 
 /**
- * Listens for “Hej, Offka” across Sessions, debug builds with Balanced v6 only. Started from a visible Opcje screen,
+ * Listens for “Hej, Offka” across Sessions, debug builds with the Balanced trial model only. Started from a visible Opcje screen,
  * never sticky and never after a reboot. Nothing heard is stored or logged.
  */
 class WakeService : Service() {

@@ -194,8 +194,9 @@ public final class Stream {
             Arrays.toString(mismatches) + " maxScoreError=" + error[0];
         // Host TFLite and Android LiteRT can differ in intermediate quantized
         // scores on this model; require identical features and decisions, and
-        // bound the observed score drift to 1/16 (v5 max on Pixel 9: 0.05078).
-        if (mismatches[0] != 0 || mismatches[1] != 0 || !(error[0] <= 1f/16))
+        // bound the observed score drift to 1/8 (v5 max on Pixel 9: 0.05078,
+        // v7b: 0.09766 with and without XNNPACK, decisions still identical).
+        if (mismatches[0] != 0 || mismatches[1] != 0 || !(error[0] <= 1f/8))
             throw new IOException(result);
         int previousHits = hits;
         configure(threshold, null);

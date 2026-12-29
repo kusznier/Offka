@@ -33,7 +33,7 @@ internal class ProbeDetector(context: Context, private val scores: Scores) : Wak
     }
 }
 
-/** Only Balanced v6's WakeDetector, in debug builds with it. The final ProbeDetector can never qualify. */
+/** Only the Balanced trial model's WakeDetector, in debug builds with it. The final ProbeDetector can never qualify. */
 internal interface CommandDetector : WakeWordDetector {
     /** Positive evidence from fresh windows, including after a reset. */
     val phraseCleared: Boolean

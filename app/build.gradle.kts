@@ -26,7 +26,7 @@ if (missingSigningNames.isNotEmpty() && missingSigningNames.size < signingNames.
 
 val balanced = providers.gradleProperty("wakeBalanced").orNull in setOf("", "true")
 val wakeListening = balanced || providers.gradleProperty("wakeListening").orNull in setOf("", "true")
-val trialFiles = File(System.getProperty("user.home"), "Library/Application Support/OFFKA/balanced-v6-assets")
+val trialFiles = File(System.getProperty("user.home"), "Library/Application Support/OFFKA/balanced-v7b-assets")
 val nativeTrial = file("../experiments/wakeword/build/balanced")
 if (balanced) {
     tasks.matching { it.name == "preDebugBuild" }.configureEach {
@@ -39,7 +39,7 @@ if (balanced) {
             check(compiled.resolve("jni/arm64-v8a/libbalanced.so").isFile)
             val digest = MessageDigest.getInstance("SHA-256")
             check(digest.digest(privateDir.resolve("offka.tflite").readBytes()).toHexString() ==
-                "ddd6a503610ec75f0920fe994477b52b03aa4b2b2190280b233e24a432680492")
+                "1b3ddaf28b5f097c51f4468a912583e54631d0306ea201790aee1c269a8e8bfb")
         }
     }
 }
