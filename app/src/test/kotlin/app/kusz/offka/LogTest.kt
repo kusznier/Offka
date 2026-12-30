@@ -211,7 +211,8 @@ class LogTest {
         )
         application.noteLastExit()
         val entries = entries()
-        assertTrue(entries.any { "Versions: OFFKA 0.1.0, Marmalade 1.3.1, AARE 1.6.0, Android " in it }, "$entries")
+        val version = checkNotNull(application.packageManager.getPackageInfo(application.packageName, 0).versionName)
+        assertTrue(entries.any { "Versions: OFFKA $version, Marmalade 1.3.1, AARE 1.6.0, Android " in it }, "$entries")
         assertTrue(entries.first().contains("Last end: LOW_MEMORY at 2026-12-27T"), entries.first())
         assertFalse(entries.any { "secret" in it })
         // Also noted by itself at the start, when nothing was known yet.
