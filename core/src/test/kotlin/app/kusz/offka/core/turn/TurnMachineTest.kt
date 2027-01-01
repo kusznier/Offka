@@ -110,12 +110,185 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import app.kusz.offka.core.port.ExternalChat
+import app.kusz.offka.core.port.ChatReply
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TurnMachineTest {
+    private val chat = object : ExternalChat {
+        override var enabled = false
+        override val words = 20
+        val sent = mutableListOf<Pair<String, String?>>()
+        var thread: String? = "secret"
+        var beforeReply: () -> Unit = {}
+        var wait = false
+        override suspend fun ask(question: String, chatId: String?, words: Int): ChatReply {
+            sent += question to chatId
+            if (wait) kotlinx.coroutines.awaitCancellation()
+            beforeReply()
+            return ChatReply("Włącz latarkę " + "raz ".repeat(80), thread)
+        }
+    }
+
+    private fun TestScope.beginChat() {
+        chat.enabled = true
+        send(TurnEvent.Listen(Screen.MAIN))
+        endSound()
+    }
+
+    @Test fun `chat enforces personal lock at recognition dispatch reply and speech`() = test {
+        optionsStore.options = Options(lockBehavior = LockBehavior.NO_PERSONAL)
+        repeat(4) { stage ->
+            lockState.locked = false
+            beginChat()
+            val sent = chat.sent.size
+            val speeches = adapters.speeches.size
+            chat.beforeReply = {
+                if (stage == 2) lockState.locked = true
+                if (stage == 3) headset.closed = CompletableDeferred()
+            }
+            adapters.recognitions.last().onPartial("secret")
+            if (stage == 0) lockState.locked = true
+            recognize(RecognitionResult.Recognized("Zapytaj czata secret"))
+            assertNull(assertIs<TurnState.InSession>(state).partial)
+            if (stage == 1) lockState.locked = true
+            if (stage > 0) endSound()
+            if (stage == 3) {
+                assertIs<Answer.Chat>(assertIs<TurnState.InSession>(state).answer)
+                lockState.locked = true
+                headset.closed.complete(Unit)
+                runCurrent()
+            }
+            assertEquals(Answer.NeedsUnlock.text, state.displayText)
+            assertNull(assertIs<TurnState.InSession>(state).chatId)
+            assertEquals(sent + (if (stage >= 2) 1 else 0), chat.sent.size)
+            assertEquals(speeches + 1, adapters.speeches.size)
+            endSpeech()
+        }
+        assertTrue(phrases.none { "secret" in it })
+    }
+
+    @Test fun `chat ignores unsolicited replies and failed speech ends without listening`() = test {
+        beginChat()
+        val listening = assertIs<TurnState.InSession>(state)
+        send(AdapterEvent.ChatEnded(listening.id, ChatReply("fake", "foreign"), 40))
+        assertEquals(listening, state)
+        recognize(RecognitionResult.Recognized("Zapytaj czata gdzie"))
+        endSound()
+        endSpeech(SpeechResult.Failed)
+        assertIs<TurnState.Ended>(state)
+        assertEquals(1, adapters.recognitions.size)
+        val blank = chatAnswered(listening.copy(chatId = "old"), ChatReply("** # `_ ", "bad"), 20)
+        assertNull(assertIs<TurnState.InSession>(blank.state).chatId)
+    }
+
+    @Test fun `truncated and punctuated cancellations never dispatch and follow up tone is optional`() = test {
+        optionsStore.options = Options(soundAfterAnswer = false)
+        beginChat()
+        recognize(cut("Zapytaj czata co"))
+        assertIs<TurnState.Ended>(state)
+        beginChat()
+        recognize(RecognitionResult.Recognized("Zapytaj czata"))
+        endSpeech()
+        assertEquals(2, adapters.sounds.size)
+        recognize(RecognitionResult.Recognized("„Anuluj”, …"))
+        assertIs<TurnState.Ended>(state)
+        assertTrue(chat.sent.isEmpty())
+        beginChat()
+        recognize(RecognitionResult.Recognized("Zapytaj czata gdzie"))
+        endSound()
+        endSpeech()
+        assertEquals(4, adapters.sounds.size)
+        assertEquals(Phase.LISTENING, phase)
+    }
+
+    @Test fun `inline and prompted questions share context only until silence`() = test {
+        beginChat()
+        recognize(RecognitionResult.Recognized("Zapytaj czata, stolica?"))
+        endSound()
+        assertEquals(20, state.displayText.split(' ').size)
+        assertTrue(state.displayText.startsWith("Włącz latarkę"))
+        endSpeech()
+        endSound()
+        recognize(RecognitionResult.Recognized("Zapytaj czata"))
+        assertEquals("O co mam zapytać?", state.displayText)
+        endSpeech()
+        endSound()
+        recognize(RecognitionResult.Recognized("Ilu mieszkańców?"))
+        endSound()
+        endSpeech()
+        endSound()
+        recognize(RecognitionResult.NothingHeard)
+        assertIs<TurnState.Ended>(state)
+        beginChat()
+        recognize(RecognitionResult.Recognized("Zapytaj czata: gdzie?"))
+        endSound()
+        assertEquals(listOf("stolica?" to null, "Ilu mieszkańców?" to "secret", "gdzie?" to null), chat.sent)
+        assertTrue(phrases.none { it.contains("stolica") || it.contains("mieszkańców") })
+        send(TurnEvent.Cancel)
+        assertIs<TurnState.Ended>(state)
+    }
+
+    @Test fun `silence and cancellation at prompt send nothing`() = test {
+        for (result in listOf(RecognitionResult.NothingHeard, RecognitionResult.Recognized("anuluj"))) {
+            beginChat()
+            recognize(RecognitionResult.Recognized("Zapytaj czata"))
+            endSpeech()
+            endSound()
+            recognize(result)
+            assertIs<TurnState.Ended>(state)
+        }
+        assertTrue(chat.sent.isEmpty())
+    }
+
+    @Test fun `cancel and disable stop waiting and timeout gives local feedback`() = test {
+        chat.wait = true
+        repeat(3) {
+            beginChat()
+            recognize(RecognitionResult.Recognized("Zapytaj czata gdzie"))
+            endSound()
+            when (it) {
+                0 -> send(TurnEvent.Cancel)
+                1 -> { chat.enabled = false; machine.chatDisabled(); runCurrent() }
+                else -> { advanceTimeBy(20001); runCurrent() }
+            }
+            if (it < 2) assertIs<TurnState.Ended>(state)
+        }
+        assertEquals(Answer.ChatFailed.text, state.displayText)
+        assertEquals(1, adapters.speeches.size)
+    }
+
+    @Test fun `failed prompt never opens a question microphone`() = test {
+        beginChat()
+        recognize(RecognitionResult.Recognized("Zapytaj czata"))
+        endSpeech(SpeechResult.Failed)
+        assertIs<TurnState.Ended>(state)
+        assertTrue(chat.sent.isEmpty())
+    }
+
+    @Test fun `missing chat id forces a new conversation and unprefixed follow up stays local`() = test {
+        chat.thread = null
+        beginChat()
+        repeat(2) {
+            recognize(RecognitionResult.Recognized("Zapytaj czata co dalej"))
+            endSound()
+            endSpeech()
+            endSound()
+        }
+        recognize(RecognitionResult.Recognized("Która godzina?"))
+        assertIs<Answer.Time>(assertIs<TurnState.InSession>(state).answer)
+        assertEquals(listOf<String?>(null, null), chat.sent.map { it.second })
+    }
+
+    @Test fun `ordinary commands stay local with chat enabled`() = test {
+        beginChat()
+        recognize(RecognitionResult.Recognized("Która godzina?"))
+        assertIs<Answer.Time>(assertIs<TurnState.InSession>(state).answer)
+        assertTrue(chat.sent.isEmpty())
+    }
     private val adapters = FakeAdapters()
     private val log get() = adapters.log
 
@@ -334,6 +507,7 @@ class TurnMachineTest {
             messages = FakeMessages(),
             capture = capture,
             phraseLog = { phrases += it },
+            chat = chat,
             now = { now },
             eventLog = { noted += it }, clock = testScheduler.timeSource,
         )

@@ -65,6 +65,9 @@ val TurnState.carText: String
 val Answer.text: String
     get() = when (this) {
         Answer.AskToRepeat -> "Nie rozumiem. Powiedz to jeszcze raz."
+        Answer.ChatPrompt -> "O co mam zapytać?"
+        is Answer.Chat -> wording
+        Answer.ChatFailed -> "Nie udało się uzyskać odpowiedzi."
         Answer.NotUnderstood -> "Nie rozumiem. Kończę."
         Answer.SayAgain -> "Powiedz jeszcze raz."
         is Answer.Navigating -> "Otwieram w Veli trasę ${destination.phrase}."

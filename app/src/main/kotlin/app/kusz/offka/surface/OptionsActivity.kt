@@ -17,6 +17,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.kusz.offka.OffkaApplication
 import app.kusz.offka.MonitoringOptions
+import app.kusz.offka.ChatOptions
 import app.kusz.offka.core.options.OptionsSetup
 
 /** The "Opcje" screen: lock behavior, functions and the panel glance. Never starts a Session. */
@@ -36,7 +37,10 @@ class OptionsActivity : ComponentActivity() {
             if (picking) NotificationAppsScreen(state, setup::setNotificationApp)
             else OptionsScreen(
                 state,
-                diagnostics = { MonitoringOptions(application as OffkaApplication, setup, state) },
+                diagnostics = {
+                    MonitoringOptions(application as OffkaApplication, setup, state)
+                    ChatOptions(application as OffkaApplication)
+                },
                 onNotificationApps = { picking = true },
                 onLockBehavior = setup::setLockBehavior,
                 onCarBypassLock = setup::setCarBypassLock,

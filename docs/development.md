@@ -2,6 +2,23 @@
 
 [Skrót](../README.md) · [English](development-en.md) · [Użytkowanie](usage.md)
 
+## Operit (tylko debug)
+
+Zainstaluj Operit z obsługą `EXTERNAL_CHAT`, skonfiguruj model i sprawdź go w aplikacji.
+W OFFKA → Opcje włącz „Zapytaj czata” (domyślnie wyłączone). Wybierz 20, 40 (domyślnie)
+lub 80 słów. Po ponownym uruchomieniu sprawdź ustawienia. Release nie zawiera adaptera ani ustawień.
+
+Po zwykłej aktywacji powiedz „Zapytaj czata, co jest stolicą Kambodży?”. Po odpowiedzi
+powtórz „Zapytaj czata”, poczekaj na pytanie OFFKA i dodaj „Ilu ma mieszkańców?”.
+Sprawdź w historii wspólny wątek, a po ciszy i kolejnej aktywacji — nowy wątek.
+Bez identyfikatora odpowiedzi kolejne pytanie rozpoczyna nowy wątek.
+Sprawdź „Przerwij” podczas oczekiwania i czytania, brak Operit oraz brak odpowiedzi przez 20 s.
+
+OFFKA przekazuje tekst pytania, instrukcje formatu i dane routingu, bez audio i kontaktów.
+Operit może zapisać historię i wysłać treść do chmury. Przerwanie działa lokalnie i nie
+wycofuje wysłanego pytania. Losowy identyfikator łączy odpowiedź z pytaniem, lecz nie
+uwierzytelnia nadawcy. OFFKA tylko wyświetla i czyta tekst, ograniczając jego długość lokalnie.
+
 ## Kod
 
 - `core/`: czysty Kotlin, bez Androida. Decyzje oraz cały wypowiadany i wyświetlany polski tekst.

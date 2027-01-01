@@ -131,6 +131,7 @@ internal sealed interface AdapterEvent : TurnEvent {
         val now: ZonedDateTime,
         /** The phone's lock at the end of recognition, looked at again for this Command or answer. */
         val locked: Boolean = false,
+        val chatEnabled: Boolean = false,
     ) : AdapterEvent
     data class OptionsRead(
         override val session: SessionId,
@@ -306,6 +307,7 @@ internal sealed interface AdapterEvent : TurnEvent {
         override fun toString() = "DoNotDisturbSet"
     }
     data class SpeechEnded(override val session: SessionId, val result: SpeechResult) : AdapterEvent
+    class ChatEnded(override val session: SessionId, val reply: app.kusz.offka.core.port.ChatReply?, val words: Int) : AdapterEvent
 }
 
 internal sealed interface TurnEffect {
@@ -426,6 +428,7 @@ internal sealed interface TurnEffect {
         val answer: Answer.SettingClock,
     ) : TurnEffect
     data class ReadBattery(val session: SessionId) : TurnEffect
+    class AskChat(val session: SessionId, val text: String, val id: String?, val car: Boolean, val headset: Boolean) : TurnEffect
     data class ChangeVolume(val session: SessionId, val change: VolumeChange) : TurnEffect
     data class SetFlashlight(val session: SessionId, val on: Boolean) : TurnEffect
     data class SetDoNotDisturb(val session: SessionId, val on: Boolean) : TurnEffect
@@ -850,7 +853,8 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
     is AdapterEvent.ContactsRead ->
         if (state.message != null) searchRecipient(state, event) else searchContacts(state, event)
     is AdapterEvent.MessagePrepared -> prepareMessage(state, event)
-    is AdapterEvent.ReadingBlocked -> say(state.copy(question = null), event.refusal)
+    is AdapterEvent.ReadingBlocked ->
+        say(state.copy(question = null, chatId = null, awaitingChat = false, partial = null), event.refusal)
     is AdapterEvent.NotificationsRead -> notificationsRead(state, event)
     is AdapterEvent.Conversations -> requestReply(state, event)
     is AdapterEvent.MessageSent -> messageSent(state, event.result)
@@ -887,6 +891,9 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
         }
     is AdapterEvent.DoNotDisturbSet ->
         say(state, Answer.DoNotDisturb(event.requestedOn, event.outcome), state.heard)
+    is AdapterEvent.ChatEnded ->
+        if (state.awaitingChat && state.phase == Phase.ACTING) chatAnswered(state, event.reply, event.words)
+        else Transition(state)
     is AdapterEvent.SpeechEnded -> {
         val note = when (event.result) {
             SpeechResult.Spoken -> null
@@ -895,9 +902,11 @@ private fun advance(state: TurnState.InSession, event: AdapterEvent, memory: Mem
         }
         val noticeSaid = state.phoneNotice != null && note == null
         val next = when (val answer = state.answer) {
-            null, Answer.AskToRepeat, Answer.SayAgain, is Answer.Ask -> {
+            null, Answer.AskToRepeat, Answer.SayAgain, is Answer.Ask, Answer.ChatPrompt, is Answer.Chat -> {
                 val reading = answer is Answer.Ask && answer.question is MessageQuestion.ConfirmSending
-                if (reading && note != null) {
+                if (answer != null && answer.isChat && note != null) {
+                    finish(state, answer, note = note)
+                } else if (reading && note != null) {
                     // Nothing is sent after a reading that could not be heard in full.
                     finish(state, Answer.NotSending, state.heard, note, state.phoneNotice)
                 } else {
@@ -944,7 +953,8 @@ private fun recognize(state: TurnState.InSession, memory: Memory): Transition {
                 first,
                 state.inCar,
                 carOnce = memory.carMicrophoneFails,
-                playSound = !state.onPhone || (state.options.startSound && (!state.phoneReply || state.options.soundAfterAnswer)),
+                playSound = !state.onPhone || (state.options.startSound &&
+                    (!(state.phoneReply || state.answer.isChat) || state.options.soundAfterAnswer)),
                 endOfSpeech = if (state.openQuestion == MessageQuestion.Text || state.openQuestion is MessageQuestion.ReplyText) {
                     EndOfSpeech.DICTATION
                 } else {
@@ -1007,7 +1017,7 @@ private fun recognitionEnded(
             question is ReadFirst -> answerReadFirst(state, open, question, result, event.locked)
             question is MessageQuestion && message != null ->
                 answerMessageQuestion(state, message, open, question, result)
-            else -> when (val meaning = interpret(result.text)) {
+            else -> chatRequest(state, result, event.chatEnabled, event.locked) ?: when (val meaning = interpret(result.text)) {
                 is Command -> carryOut(state, meaning, result, event).copy(
                     redactPhrase = meaning is Command.SendWhatsApp || meaning is Command.ReadNotifications,
                 )
@@ -1018,7 +1028,9 @@ private fun recognitionEnded(
     }
     RecognitionResult.NothingHeard -> {
         val open = state.question
-        if (open == null) {
+        if (state.answer is Answer.Chat || state.answer == Answer.ChatPrompt) {
+            finish(state, state.answer.takeIf { it is Answer.Chat } ?: Answer.Cancelled)
+        } else if (open == null) {
             notUnderstood(state, null)
         } else {
             val question = open.question

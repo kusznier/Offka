@@ -117,6 +117,8 @@ sealed interface TurnState {
         /** The service owns this turn. MAIN is only its phone presentation, PANEL once the panel has attached. */
         val wake: TurnEvent.Wake? = null,
         val partial: String? = null,
+        val chatId: String? = null,
+        val awaitingChat: Boolean = false,
     ) : TurnState {
         override fun toString() = "InSession(id=$id, phase=$phase, screen=$screen)"
     }
@@ -164,6 +166,9 @@ enum class Phase {
 
 /** What the Assistant tells the user. */
 sealed interface Answer {
+    data object ChatPrompt : Answer
+    class Chat(val wording: String) : Answer
+    data object ChatFailed : Answer
     /** Said only once Android has confirmed what it tells of. */
     sealed interface Added : Answer
 

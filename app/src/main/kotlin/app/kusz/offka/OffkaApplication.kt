@@ -229,6 +229,7 @@ open class OffkaApplication : Application() {
             eventLog = { Log.i("Session", it) },
             // Only in debug builds: release logs never hold what was said.
             capture = monitoring,
+            chat = chatIntegration(this),
             phraseLog = { if (debugLogging && monitoring == null) Log.i("Heard", it) },
         )
     }

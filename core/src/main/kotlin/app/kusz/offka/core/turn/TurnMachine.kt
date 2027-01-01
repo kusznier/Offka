@@ -20,6 +20,7 @@ import app.kusz.offka.core.port.ContactsResult
 import app.kusz.offka.core.port.DoNotDisturb
 import app.kusz.offka.core.port.EndOfSpeech
 import app.kusz.offka.core.port.EventLog
+import app.kusz.offka.core.port.ExternalChat
 import app.kusz.offka.core.port.Flashlight
 import app.kusz.offka.core.port.FocusUse
 import app.kusz.offka.core.port.Headset
@@ -102,7 +103,16 @@ class TurnMachine(
     /** For debugging only, when set: the recognized words or why there were none, which the main log never holds. */
     private val phraseLog: ((String) -> Unit)? = null,
     private val capture: app.kusz.offka.core.port.CaptureCoordinator? = null,
+    private val chat: ExternalChat = ExternalChat.Disabled,
 ) {
+    fun chatDisabled() {
+        val session = mutableState.value as? TurnState.InSession ?: return
+        if (session.awaitingChat || session.answer is Answer.Chat || session.answer == Answer.ChatPrompt) {
+            send(TurnEvent.Cancel)
+        } else if (session.chatId != null) {
+            mutableState.value = session.copy(chatId = null)
+        }
+    }
     private val mutableState = MutableStateFlow<TurnState>(TurnState.Idle)
     val state: StateFlow<TurnState> = mutableState.asStateFlow()
 
@@ -178,16 +188,28 @@ class TurnMachine(
             )
             before.copy(options = currentOptions, optionsUnreadable = false)
         } else before
-        val input = if (event is TurnEvent.PermissionDenied) event.copy(locked = lockState.isLocked()) else event
+        val input = when {
+            event is TurnEvent.PermissionDenied -> event.copy(locked = lockState.isLocked())
+            event is AdapterEvent.ChatEnded && current is TurnState.InSession -> {
+                if (!event.isFor(current) || !current.awaitingChat || current.phase != Phase.ACTING) return
+                current.chatBlock(lockState.isLocked())?.let { AdapterEvent.ReadingBlocked(current.id, it) } ?: event
+            }
+            else -> event
+        }
         val proposed = transition(current, input, SessionId(++lastSession), memory, mainWasVisible)
         val session = proposed.state as? TurnState.InSession
         val startsListening = proposed.effects.any {
             it is TurnEffect.Recognize || it is TurnEffect.OpenHeadset ||
                 (it is TurnEffect.RequestFocus && it.use == FocusUse.LISTENING)
         }
-        val blocked = if (session?.phase == Phase.SPEAKING) session.notificationBlock(lockState::isLocked) else null
+        val blocked = when {
+            session?.phase != Phase.SPEAKING -> null
+            session.answer.isChat -> session.chatBlock(lockState.isLocked())
+            else -> session.notificationBlock(lockState::isLocked)
+        }
         val next = if (session != null && blocked != null) {
-            say(session.copy(question = null), blocked)
+            say(session.copy(question = null, chatId = null, partial = null), blocked)
+                .copy(redactPhrase = proposed.redactPhrase)
         } else if (session?.message?.draft == true && session.answer !is Answer.SendingEnded &&
             !session.message.sending && lockState.isLocked()
         ) {
@@ -336,6 +358,7 @@ class TurnMachine(
                     opener(effect.inCar).needsUnlock,
                     music.available,
                     now(),
+                    chatEnabled = chat.enabled,
                     locked = lockState.isLocked(),
                 )
             }
@@ -492,6 +515,27 @@ class TurnMachine(
                 val problem = clockApp.set(effect.setting)
                 AdapterEvent.ClockAnswered(effect.session, effect.setting.kind, effect.answer, problem)
             }
+            is TurnEffect.AskChat -> startWork {
+                val words = chat.words.takeIf { it in setOf(20, 40, 80) } ?: 40
+                var refusal: Answer? = null
+                val reply = try {
+                    withTimeoutOrNull(20.seconds) {
+                        if (effect.car) startSound.playInCar() else startSound.play(effect.headset)
+                        ensureActive()
+                        val session = mutableState.value as? TurnState.InSession ?: return@withTimeoutOrNull null
+                        if (session.id != effect.session || !session.awaitingChat) return@withTimeoutOrNull null
+                        val saved = optionsStore.latestSave?.takeUnless { it === initialSave }
+                        val current = saved?.let { session.copy(options = it, optionsUnreadable = false) } ?: session
+                        refusal = current.chatBlock(lockState.isLocked())
+                        if (refusal == null && chat.enabled) chat.ask(effect.text, effect.id, words) else null
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                refusal?.let { AdapterEvent.ReadingBlocked(effect.session, it) }
+                    ?: AdapterEvent.ChatEnded(effect.session, reply.takeIf { chat.enabled }, words)
+            }
             is TurnEffect.ReadBattery -> startWork {
                 AdapterEvent.BatteryRead(effect.session, battery.read())
             }
@@ -516,8 +560,10 @@ class TurnMachine(
                 val session = mutableState.value as? TurnState.InSession
                 if (session != null && session.id == effect.session) {
                     val saved = optionsStore.latestSave?.takeUnless { it === initialSave }
-                    val current = if (saved == null) session else session.copy(options = saved)
-                    current.notificationBlock(lockState::isLocked)?.let {
+                    val current = if (saved == null) session else session.copy(options = saved, optionsUnreadable = false)
+                    val refusal = if (effect.answer.isChat) current.chatBlock(lockState.isLocked())
+                        else current.notificationBlock(lockState::isLocked)
+                    refusal?.let {
                         closePrepared()
                         return@startWork AdapterEvent.ReadingBlocked(effect.session, it)
                     }

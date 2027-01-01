@@ -42,6 +42,8 @@ val TurnState.look: TurnLook
 private val Answer.isProblem: Boolean
     get() = when (this) {
         is Answer.Notification -> problem
+        is Answer.Chat, Answer.ChatPrompt -> false
+        Answer.ChatFailed -> true
         is Answer.PlaybackFailed -> reason != FailureReason.NOTHING_PLAYING
         is Answer.SendingEnded -> result !is SendResult.Sent && result !is SendResult.Passed && result != SendResult.DraftOpened
         is Answer.DoNotDisturb -> when (outcome) {
